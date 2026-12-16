@@ -3094,27 +3094,25 @@ with Pool(2) as pool:
     pool.map(lambda x: x, [1]) # PicklingError — a lambda cannot be sent to another process</code></pre>
 <h3 id="204-async-await">async / await</h3>
 <p>Cooperative concurrency for I/O-bound work using an event loop.</p>
-<pre class="ex"><code class="language-python">import asyncio
+<pre class="ex"><code class="language-python">import asyncio, time
 
-async def fetch(url):
-    await asyncio.sleep(1)     # simulate I/O
-    return f&quot;data from {url}&quot;
+async def fetch(url):          # async def defines a coroutine function
+    await asyncio.sleep(0.1)   # await suspends here until the sleep is done,
+    return f&quot;data from {url}&quot;  #   letting the event loop run other coroutines
+
+coro = fetch(&quot;url1&quot;)           # calling it only creates a coroutine object...
+type(coro).__name__            # &quot;coroutine&quot; — ...nothing has run yet
+coro.close()                   # discard it unrun
 
 async def main():
-    results = await asyncio.gather(
+    return await asyncio.gather(   # gather runs awaitables concurrently
         fetch(&quot;url1&quot;),
         fetch(&quot;url2&quot;),
     )
-    print(results)
 
-asyncio.run(main())</code></pre>
-<p><b>Key concepts:</b></p>
-<ul style="margin: 0.4rem 0; padding-left: 1.4rem;">
-<li><span class="lit">async def</span> defines a <b>coroutine function</b>.</li>
-<li><span class="lit">await</span> suspends execution until the awaitable completes.</li>
-<li><span class="lit">asyncio.gather()</span> runs awaitables concurrently.</li>
-<li><span class="lit">asyncio.run()</span> creates and runs the event loop.</li>
-</ul>
+start = time.perf_counter()
+asyncio.run(main())            # [&quot;data from url1&quot;, &quot;data from url2&quot;] — run creates and runs the event loop
+time.perf_counter() - start &lt; 0.2  # True — the two 0.1 s waits overlapped</code></pre>
 <p><b>Async iterators and generators:</b></p>
 <pre class="ex" data-setup="import asyncio"><code class="language-python">async def ticker(n):
     for i in range(n):
