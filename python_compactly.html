@@ -3044,7 +3044,7 @@ for t in threads: t.start()
 for t in threads: t.join()
 # Expected: 1000000
 # Actual:   ~103469 — most increments lost to race conditions</code></pre>
-<p><b>Why the GIL lasted so long.</b> Every earlier attempt to remove it made single-threaded code much slower, since making every reference-count change atomic is slow, and most Python code is single-threaded.</p>
+<p>Every earlier attempt to remove the GIL made single-threaded code much slower. The GIL protects the interpreter&#x27;s own bookkeeping, above all reference counts (<a class="xref" href="#1-types-and-values"></a>), and making every change atomic is slow.</p>
 <p><b>Free-threaded Python</b> (<a href="https://peps.python.org/pep-0703/">PEP 703</a>) removes the GIL by changing that bookkeeping:</p>
 <ul style="margin: 0.4rem 0; padding-left: 1.2rem;">
 <li><b>Biased reference counting.</b> Each object belongs to the thread that created it. That thread changes the object&#x27;s count with ordinary, fast instructions; other threads use a second, atomic count. Since most objects are only ever used by one thread, most changes stay fast.</li>
@@ -3052,8 +3052,7 @@ for t in threads: t.join()
 <li><b>Per-object locks</b> keep built-in containers such as <span class="lit">list</span> and <span class="lit">dict</span> internally consistent, while many reads proceed without taking a lock at all, helped by a new memory allocator (mimalloc).</li>
 <li>The <b>cycle collector</b> stops all threads while it runs.</li>
 </ul>
-<p>It is a separate build of Python, installed alongside the normal one and named with a <span class="lit">t</span>: <span class="lit">python3.14t</span>, or <span class="lit">uv python install 3.14t</span>. It was experimental in 3.13 and is officially supported, though still optional, from 3.14 (<a href="https://peps.python.org/pep-0779/">PEP 779</a>), where single-threaded code runs roughly 5–10% slower than on the normal build. Importing a C extension that has not declared itself safe without the GIL turns the GIL back on, with a warning; <span class="lit">PYTHON_GIL=0</span> or <span class="lit">-X gil=0</span> keeps it off.</p>
-<p>Your code does not change: you use the same threads, locks and queues. Correct code gets faster, because threads now run Python in parallel. Incorrect code is <b>not guaranteed to break</b>: a race only shows when two threads happen to interleave badly, so it can pass every test and fail rarely in production, on either build. Without the GIL the bad interleavings simply become much more frequent. Built-in containers stay internally consistent, so a race cannot crash the interpreter, but a sequence of operations such as <span class="lit">count += 1</span> (a read, then a write) was never atomic, with or without the GIL.</p>
+<p>It is a separate build of Python, installed alongside the normal one and named with a <span class="lit">t</span>: <span class="lit">python3.14t</span>, or <span class="lit">uv python install 3.14t</span>. It is officially supported, though still optional, from 3.14 (<a href="https://peps.python.org/pep-0779/">PEP 779</a>), where single-threaded code runs roughly 5–10% slower than on the normal build. Importing a C extension that has not declared itself safe without the GIL turns the GIL back on, with a warning; <span class="lit">PYTHON_GIL=0</span> or <span class="lit">-X gil=0</span> keeps it off.</p>
 <pre class="ex"><code class="language-python">import sysconfig
 bool(sysconfig.get_config_var(&quot;Py_GIL_DISABLED&quot;))   # False — a normal build; True on python3.14t</code></pre>
 <h3 id="203-multiprocessing">Multiprocessing</h3>
