@@ -3027,7 +3027,7 @@ def safe_increment():
             shared[&quot;count&quot;] += 1</code></pre>
 <h3 id="202-the-gil-global-interpreter-lock">The GIL (Global Interpreter Lock)</h3>
 <p>The GIL is a CPython implementation detail that allows only one thread to execute Python bytecode at a time. It exists because CPython&#x27;s reference counting is not thread-safe — the GIL was the cheapest way to protect it. The GIL releases during I/O (network, disk, sleep) and inside C extensions (NumPy, etc.), so I/O-bound threads run concurrently where it matters.</p>
-<p><b>The GIL does not make your code thread-safe.</b> Threads can interleave:</p>
+<p>Even with the GIL, threads can interleave erroneously:</p>
 <pre class="ex"><code class="language-python">import threading, random
 
 data = {&quot;count&quot;: 0}
@@ -3093,7 +3093,7 @@ results                        # [0, 1, 4, 9, 16, 25, 36, 49, 64, 81]
 with Pool(2) as pool:
     pool.map(lambda x: x, [1]) # PicklingError — a lambda cannot be sent to another process</code></pre>
 <h3 id="204-async-await">async / await</h3>
-<p>Cooperative concurrency for I/O-bound work using an event loop.</p>
+<p>Async code runs many tasks in <b>one thread</b>, taken in turns by an <b>event loop</b>. The difference from threads is where a switch can happen. The operating system can pause a thread anywhere, between any two operations, so threads need locks. An async task is paused only where it says <span class="lit">await</span>, so the code between two <span class="lit">await</span>s runs without interruption, and many races simply cannot happen. Tasks are also far cheaper than threads, so a program can have thousands of them. The cost is that every library call that waits must be async-aware, and a task that runs a long time without reaching an <span class="lit">await</span> holds up all the others.</p>
 <pre class="ex"><code class="language-python">import asyncio, time
 
 async def fetch(url):          # async def defines a coroutine function
@@ -3113,6 +3113,43 @@ async def main():
 start = time.perf_counter()
 asyncio.run(main())            # [&quot;data from url1&quot;, &quot;data from url2&quot;] — run creates and runs the event loop
 time.perf_counter() - start &lt; 0.2  # True — the two 0.1 s waits overlapped</code></pre>
+<p><b>Mixing async and ordinary functions.</b> An async function can call ordinary functions as usual; they simply run to completion, holding up the loop while they do. The other way round is restricted: <span class="lit">await</span> is only allowed inside <span class="lit">async def</span>, so ordinary code starts async code with <span class="lit">asyncio.run()</span>, which cannot be used while a loop is already running.</p>
+<pre class="ex"><code class="language-python">import asyncio
+
+def double(x):                 # an ordinary function
+    return x * 2
+
+async def work():
+    return double(21)          # called normally, no await needed
+
+asyncio.run(work())            # 42 — ordinary code starts async code with run()
+
+async def nested():
+    return asyncio.run(work()) # not inside a running loop...
+asyncio.run(nested())          # RuntimeError: asyncio.run() cannot be called from a running event loop
+
+exec(&quot;def f():\n    await work()&quot;)   # SyntaxError: &#x27;await&#x27; outside async function</code></pre>
+<p><b>Why I/O-bound?</b> Async speeds things up by overlapping <i>waiting</i>: while one task waits for the network or disk, the loop runs another. CPU-bound work does not wait, and with one thread there is nothing to overlap it with, so it gains nothing; worse, it blocks every other task until it finishes. For CPU-bound work inside async code, hand it to a process pool (<a class="xref" href="#203-multiprocessing"></a>) with <span class="lit">loop.run_in_executor</span>; for a blocking call that is not async-aware, <span class="lit">asyncio.to_thread</span> runs it in a thread so that the loop keeps going.</p>
+<pre class="ex"><code class="language-python">import asyncio, time
+
+async def blocking():
+    time.sleep(0.1)            # not async-aware: the whole loop stops here
+
+async def cooperative():
+    await asyncio.sleep(0.1)   # gives the loop to other tasks while it waits
+
+async def timed(make):
+    start = time.perf_counter()
+    await asyncio.gather(make(), make())
+    return round(time.perf_counter() - start, 1)
+
+asyncio.run(timed(blocking))     # 0.2 — the two waits ran one after the other
+asyncio.run(timed(cooperative))  # 0.1 — the two waits overlapped
+
+async def offloaded():
+    await asyncio.to_thread(time.sleep, 0.1)   # the blocking call runs in a thread
+
+asyncio.run(timed(offloaded))    # 0.1</code></pre>
 <p><b>Async iterators and generators:</b></p>
 <pre class="ex" data-setup="import asyncio"><code class="language-python">async def ticker(n):
     for i in range(n):
