@@ -4028,33 +4028,52 @@ def test_big_computation():       # run with: pytest -m slow
 <pre class="ex"><code class="language-python">def test_float():
     assert 0.1 + 0.2 == pytest.approx(0.3)</code></pre>
 <h2 id="profiling">Profiling</h2>
-<p>Measure before optimising: the slow part is rarely where you expect. Python's standard library has tools for three questions: how long a small snippet takes (<span class="lit">timeit</span>), where a whole program spends its time (a profiler), and where it allocates memory (<span class="lit">tracemalloc</span>).</p>
+<p>A profiler gets its data in one of two ways, and CPython supports both.</p>
+<ul style="margin: 0.4rem 0; padding-left: 1.2rem;">
+<li><b>Tracing</b> records <i>every</i> event of a kind, such as every function call and return. The counts are exact, and the cost grows with the number of events.</li>
+<li><b>Sampling</b> records <i>no</i> events. It looks at what the program is doing at a fixed rate, and treats the fraction of samples in which a function appears as the fraction of the time spent in it. The cost depends on the sampling rate, not on what the program does. The results are statistical: there are no call counts, and a function shorter than the sampling interval can be missed.</li>
+</ul>
+<p><b>Instrumentation</b> is how CPython delivers events to a tracing profiler: it inserts hooks into the code itself. Since 3.12, <span class="lit">sys.monitoring</span> (<a href="https://peps.python.org/pep-0669/">PEP 669</a>) instruments the bytecode. When a tool enables an event, the interpreter rewrites the instructions of the code it runs into <span class="lit">INSTRUMENTED_*</span> versions that call the tool's callbacks, and code that is not being monitored runs unmodified. Up to 3.11, the interpreter instead checked a flag at every call and return to see whether a hook was set with <span class="lit">sys.setprofile</span>. From 3.12, that older hook is itself implemented by instrumenting the bytecode. A sampling profiler needs no hooks: in 3.15, another process reads the interpreter's frame stacks out of its memory. For memory, <span class="lit">tracemalloc</span> wraps the allocator and records where each block was allocated. <span class="lit">timeit</span> and <span class="lit">perf_counter</span> only read a clock.</p>
 <table class="grid">
-<tr><th>Tool</th><th>Measures</th><th>Overhead</th><th>Use it to</th></tr>
-<tr><td><span class="lit">timeit</span></td><td>One snippet, run many times</td><td>None on the code measured</td><td>Compare two ways of writing a line</td></tr>
-<tr><td><span class="lit">time.perf_counter</span></td><td>Elapsed time of a block</td><td>None</td><td>Time one step inside a running program</td></tr>
-<tr><td><span class="lit">cProfile</span></td><td>Every call: exact counts and times</td><td>High on code that makes many small calls</td><td>Find which functions are called, how often, and their cost</td></tr>
-<tr><td><span class="lit">profiling.sampling</span> (3.15+)</td><td>The call stack, about 1000 times a second</td><td>Low; runs in a separate process</td><td>Find where time goes in realistic runs, or in a process that is already running</td></tr>
-<tr><td><span class="lit">tracemalloc</span></td><td>Memory allocated by Python, per source line</td><td>Moderate</td><td>Find what uses memory, or what keeps growing</td></tr>
+<tr><th>Tool</th><th>How it works</th><th>Use it to</th></tr>
+<tr><td><span class="lit">timeit</span></td><td>Compiles the code into the body of a generated loop and times the whole loop with <span class="lit">perf_counter</span>, with garbage collection off</td><td>Compare implementations of a small piece of code: an expression, a statement or a call</td></tr>
+<tr><td><span class="lit">time.perf_counter</span></td><td>Reads a monotonic, high-resolution clock</td><td>Time a region of code inside a running program</td></tr>
+<tr><td><span class="lit">cProfile</span></td><td>Tracing: <span class="lit">sys.monitoring</span> callbacks at every function start and return, and every call to a C function</td><td>Get exact call counts and the time spent in each function</td></tr>
+<tr><td><span class="lit">profiling.sampling</span> (3.15+)</td><td>Sampling: another process reads each thread's stack from the interpreter's memory, 1000 times a second by default</td><td>See where time goes in a realistic run or in an already-running process, per line or per bytecode instruction</td></tr>
+<tr><td><span class="lit">tracemalloc</span></td><td>Wraps the memory allocator; stores the traceback of each live block</td><td>Find which source lines hold memory, and what grows between two points</td></tr>
 </table>
 <h3 id="profiling-timeit">timeit</h3>
-<p><span class="lit">timeit</span> runs a statement many times and reports the time per run. It turns off garbage collection while timing, and its command line picks the number of loops automatically:</p>
-<pre class="ex"><code class="language-bash">python -m timeit "sum(range(1000))"
-# 20000 loops, best of 5: 13.1 usec per loop
-python -m timeit -s "data = list(range(1000))" "sorted(data)"   # -s: setup, not timed
-# 100000 loops, best of 5: 3.4 usec per loop</code></pre>
-<p>From code, <span class="lit">timeit()</span> returns the total seconds for <span class="lit">number</span> runs. Use the <b>minimum</b> of several repeats: other activity on the machine can only make a run slower, so the minimum is the least noisy estimate.</p>
+<p><span class="lit">timeit</span> pastes the statement into the body of a <span class="lit">for</span> loop inside a generated function (the template is <span class="lit">timeit.template</span>). It runs the loop <span class="lit">number</span> times and reads <span class="lit">perf_counter</span> once before and once after. Each run therefore costs one loop iteration, not a function call. Garbage collection is off while it runs.</p>
 <pre class="ex"><code class="language-python">import timeit
 timeit.timeit("sum(range(1000))", number=10_000)              # total seconds for 10,000 runs
 times = timeit.repeat(lambda: sum(range(1000)), number=10_000, repeat=5)
-min(times) / 10_000                                           # seconds per run</code></pre>
+min(times) / 10_000                                           # seconds per run: the least disturbed of 5
+
+# From the shell, which picks a loop count giving at least 0.2 s in total:
+#   python -m timeit "sum(range(1000))"
+#   20000 loops, best of 5: 13.1 usec per loop
+#   python -m timeit -s "data = list(range(1000))" "sorted(data)"     -s: setup, not timed
+#   100000 loops, best of 5: 3.4 usec per loop</code></pre>
 <p>To time one step of a real program, use <span class="lit">time.perf_counter()</span>, the highest-resolution clock. <span class="lit">time.time()</span> can jump when the system clock is adjusted.</p>
 <pre class="ex"><code class="language-python">import time
 start = time.perf_counter()
 total = sum(i * i for i in range(100_000))
 elapsed = time.perf_counter() - start    # seconds, as a float</code></pre>
 <h3 id="profiling-cprofile">cProfile</h3>
-<p><span class="lit">cProfile</span> is a <b>tracing</b> (deterministic) profiler: it records every function call and return. From the command line:</p>
+<p><span class="lit">cProfile</span> is a tracing profiler, and since 3.12 a <span class="lit">sys.monitoring</span> tool. Each of its callbacks reads the clock. You can watch the instrumentation happen:</p>
+<pre class="ex"><code class="language-python">import cProfile, dis, sys
+
+def f(x):
+    return x + 1
+
+with cProfile.Profile():
+    tool = sys.monitoring.get_tool(sys.monitoring.PROFILER_ID)
+    f(1)
+    ops = [i.opname for i in dis.get_instructions(f, adaptive=True)]
+
+tool                           # "cProfile"
+ops[0], ops[-1]                # ("INSTRUMENTED_RESUME", "INSTRUMENTED_RETURN_VALUE")</code></pre>
+<p>From the command line:</p>
 <pre class="ex"><code class="language-bash">python -m cProfile -s cumulative script.py   # print a table, sorted by cumulative time
 python -m cProfile -o prof.out script.py     # save the data for pstats</code></pre>
 <pre class="ex"><code class="language-plaintext">         200066 function calls in 0.430 seconds
@@ -4095,7 +4114,7 @@ stats.print_callers("slow_sum")           # who called it</code></pre>
 </ul>
 <p>In 3.15, <span class="lit">cProfile</span> is also available as <span class="lit">profiling.tracing</span>. The pure-Python <span class="lit">profile</span> module is deprecated and is to be removed in 3.17.</p>
 <h3 id="profiling-sampling">Sampling Profiler (3.15+)</h3>
-<p>A <b>sampling</b> profiler does not trace every call. It reads the program's call stack at regular intervals (1000 times a second by default) and counts how often each function appears. A function that appears in 30% of the samples took about 30% of the time. Python 3.15 includes one, <span class="lit">profiling.sampling</span>. It reads the target's memory from a separate process, so it barely slows the program down. That means it can profile realistic workloads, and it can attach to a process that is already running.</p>
+<p>A <b>sampling</b> profiler does not hook the interpreter at all. Python 3.15's <span class="lit">profiling.sampling</span> runs in a separate process. 1000 times a second by default, it reads each thread's state and frame stack directly from the target's memory (on Linux with <span class="lit">process_vm_readv</span>). Each sample records the function and line every thread is executing. With <span class="lit">--opcodes</span> it also records the bytecode instruction, including specialised forms such as <span class="lit">BINARY_OP_ADD_INT</span>. A function present in 30% of the samples took about 30% of the time. By default the target is neither paused nor modified, so the cost does not grow with the number of calls, and it can attach to a process that is already running.</p>
 <pre class="ex"><code class="language-bash">python -m profiling.sampling run script.py          # run a script and print a table
 python -m profiling.sampling run -m mypkg           # run a module (like python -m)
 python -m profiling.sampling run --flamegraph -o prof.html script.py   # interactive flame graph
@@ -4117,7 +4136,7 @@ python -m profiling.sampling dump 1234              # print every thread's curre
 </ul>
 <p>Sampling cannot count calls, and a function that runs for less time than the sampling interval may never appear. Attaching to a running process needs permission to read its memory, as a debugger does; on Linux this may require root, depending on the system's ptrace settings. Before 3.15, the third-party <span class="lit">py-spy</span> provides the same kind of profiler.</p>
 <h3 id="profiling-tracemalloc">Memory: tracemalloc</h3>
-<p><span class="lit">tracemalloc</span> records the source line responsible for each memory block that Python allocates:</p>
+<p><span class="lit">tracemalloc</span> installs itself as Python's memory allocator, wrapping the real one. For each block allocated, it stores the traceback of the allocation in a table keyed by the block's address, and drops the entry when the block is freed. The traceback is one frame by default; <span class="lit">tracemalloc.start(25)</span> keeps 25.</p>
 <pre class="ex"><code class="language-python">import tracemalloc
 tracemalloc.start()
 data = [str(i) * 10 for i in range(100_000)]
