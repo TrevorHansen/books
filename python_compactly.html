@@ -3213,13 +3213,20 @@ async def offloaded():
 
 asyncio.run(timed(offloaded))    # 0.1</code></pre>
 <h4>Async iterators and generators</h4>
-<pre class="ex" data-setup="import asyncio"><code class="language-python">async def ticker(n):
+<pre class="ex"><code class="language-python">import asyncio
+
+async def ticker(n):           # an async generator: async def with yield
     for i in range(n):
-        await asyncio.sleep(0.5)
+        await asyncio.sleep(0.1)
         yield i
 
-async for val in ticker(5):
-    print(val)</code></pre>
+async def main():
+    seen = []
+    async for val in ticker(5):    # async for is only allowed inside async def
+        seen.append(val)
+    return seen
+
+asyncio.run(main())            # [0, 1, 2, 3, 4]</code></pre>
 <h4>Async context managers</h4>
 <pre class="ex"><code class="language-python">import asyncio
 
