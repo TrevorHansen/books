@@ -34,6 +34,9 @@ excerpt to running:
                      be exactly the lines whose comment says "type error".
                      Needs mypy installed; without it these checks are
                      reported as not run.
+  data-min-python="3.14"
+                     The block uses syntax or library features from that
+                     version on; it is skipped (and counted) on older ones.
 
 Top-level ``await``/``async for``/``async with`` are allowed, as in the
 asyncio REPL.
@@ -277,6 +280,10 @@ def main(argv):
     typed, untyped = 0, 0
     for line, attrs, code in parser.blocks:
         if attrs.get("data-check") == "skip":
+            skipped.append(line)
+            continue
+        need = attrs.get("data-min-python")
+        if need and sys.version_info < tuple(int(p) for p in need.split(".")):
             skipped.append(line)
             continue
         with tempfile.TemporaryDirectory() as tmp:

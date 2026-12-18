@@ -1887,6 +1887,81 @@ f&quot;{42:08b}&quot;                    # &quot;00101010&quot; (binary, zero-pa
 f&quot;{&#x27;hi&#x27;:&gt;10}&quot;                  # &quot;        hi&quot; (right-aligned)
 f&quot;{&#x27;hi&#x27;:&lt;10}&quot;                  # &quot;hi        &quot; (left-aligned)
 f&quot;{&#x27;hi&#x27;:^10}&quot;                  # &quot;    hi    &quot; (centred)</code></pre>
+<h3 id="template-strings-t-strings-314">Template Strings (t-strings, 3.14+)</h3>
+<p>A t-string has the same syntax as an f-string, but it does not produce a <span class="lit">str</span>. It produces a <span class="lit">Template</span> object that keeps the literal text and the interpolated values apart. Code can then treat the values differently from the text, for example escaping them for HTML or passing them to a database as query parameters, before anything is joined into a string.</p>
+<pre class="ex" data-min-python="3.14"><code class="language-python">from string.templatelib import Template, Interpolation
+name = "Alice"
+t = t"Hello, {name}!"
+type(t)                        # &lt;class 'string.templatelib.Template'&gt;
+t.strings                      # ('Hello, ', '!') — the literal parts
+t.values                       # ('Alice',) — evaluated now, as in an f-string
+i = t.interpolations[0]        # one Interpolation per {...}
+i.value                        # 'Alice'
+i.expression                   # 'name' — the source text of the expression
+i.conversion, i.format_spec    # (None, '')</code></pre>
+<p>Conversions (<span class="lit">!r</span>, <span class="lit">!s</span>, <span class="lit">!a</span>) and format specs are <b>recorded, not applied</b>. The value stays as it was:</p>
+<pre class="ex" data-min-python="3.14"><code class="language-python">x = 3.14159
+i = t"{x!r:&gt;10.2f}".interpolations[0]
+i.value                        # 3.14159 — not converted or formatted
+i.conversion                   # 'r'
+i.format_spec                  # '&gt;10.2f'</code></pre>
+<p>A template does nothing by itself; a function must process it. Iterating over a template yields its literal parts (<span class="lit">str</span>, empty ones omitted) and its <span class="lit">Interpolation</span> objects, in order:</p>
+<pre class="ex" data-min-python="3.14"><code class="language-python">import html
+from string.templatelib import Template
+
+def render_html(template: Template) -&gt; str:
+    parts = []
+    for item in template:
+        if isinstance(item, str):
+            parts.append(item)                           # literal text: written by the programmer
+        else:
+            parts.append(html.escape(str(item.value)))   # value: may come from a user
+    return "".join(parts)
+
+evil = "&lt;script&gt;alert(1)&lt;/script&gt;"
+render_html(t"&lt;p&gt;{evil}&lt;/p&gt;")    # "&lt;p&gt;&amp;lt;script&amp;gt;alert(1)&amp;lt;/script&amp;gt;&lt;/p&gt;"</code></pre>
+<p>The same pattern turns a template into a parameterised SQL query, so a value can never be read as SQL:</p>
+<pre class="ex" data-min-python="3.14"><code class="language-python">import sqlite3
+from string.templatelib import Template
+
+def sql(template: Template) -&gt; tuple[str, list]:
+    query, params = [], []
+    for item in template:
+        if isinstance(item, str):
+            query.append(item)
+        else:
+            query.append("?")              # placeholder in the text ...
+            params.append(item.value)      # ... value passed separately
+    return "".join(query), params
+
+user = "Robert'); DROP TABLE students;--"
+sql(t"SELECT * FROM students WHERE name = {user}")
+# ('SELECT * FROM students WHERE name = ?', ["Robert'); DROP TABLE students;--"])
+db = sqlite3.connect(":memory:")
+db.execute("CREATE TABLE students (name TEXT)")
+db.execute(*sql(t"SELECT * FROM students WHERE name = {user}")).fetchall()   # []</code></pre>
+<p>To get what the f-string would have produced, apply each conversion and format spec yourself. <span class="lit">convert()</span> applies the conversion:</p>
+<pre class="ex" data-min-python="3.14"><code class="language-python">from string.templatelib import Template, convert
+
+def render(template: Template) -&gt; str:
+    return "".join(
+        item if isinstance(item, str)
+        else format(convert(item.value, item.conversion), item.format_spec)
+        for item in template)
+
+name, x = "Alice", 3.14159
+render(t"{name!r:&gt;10} has {x:.2f}")   # "   'Alice' has 3.14"
+render(t"{name=}")                    # "name='Alice'" — = works as in f-strings</code></pre>
+<p><b>Differences from f-strings:</b></p>
+<pre class="ex" data-min-python="3.14"><code class="language-python">name = "Alice"
+str(t"Hi {name}")              # "Template(strings=('Hi ', ''), ...)" — the repr, not "Hi Alice"
+t"Hi {name}" + "!"             # TypeError — a Template and a str do not combine
+t"Hi {name}" + t"!"            # OK — Template + Template is a Template
+bool(t"")                      # True — even an empty template is truthy
+rt"\d+{name}"                  # OK — raw t-string (also tr"...")</code></pre>
+<pre class="ex" data-check="skip"><code class="language-python">t"Hi {name}" "!"               # SyntaxError — no implicit concatenation with str literals
+ft"..."  bt"..."               # SyntaxError — t cannot combine with f, b or u</code></pre>
+<p>Do not confuse t-strings with the older <span class="lit">string.Template</span> class, which substitutes <span class="lit">$name</span> placeholders from a dict at a later time. A t-string, like an f-string, evaluates its expressions immediately, where it is written.</p>
 <h3 id="74-string-methods-selection">String Methods (Selection)</h3>
 <pre class="ex"><code class="language-python">s = &quot;Hello, World!&quot;
 
@@ -3067,7 +3142,7 @@ bool(sysconfig.get_config_var(&quot;Py_GIL_DISABLED&quot;))   # False — a norm
 <tr><td><b>Best for</b></td><td>I/O-bound work: network, files, waiting.</td><td>CPU-bound work: number crunching, parsing, compression.</td></tr>
 </table>
 <p>How a child process starts also matters. With <i>fork</i> (the default on Linux before Python 3.14) it begins as a copy of the parent. With <i>spawn</i> (the default on macOS and Windows) and <i>forkserver</i> (Linux from 3.14) it starts a fresh interpreter and imports your main module again. So a script that starts processes must put that code under <span class="lit">if __name__ == "__main__":</span>, or each child would try to start processes of its own.</p>
-<pre class="ex"><code class="language-python">import threading, multiprocessing
+<pre class="ex" data-setup="import multiprocessing; multiprocessing.set_start_method(&#x27;fork&#x27;, force=True)"><code class="language-python">import threading, multiprocessing
 
 counter = {&quot;n&quot;: 0}
 def bump():
@@ -3129,7 +3204,7 @@ async def nested():
 asyncio.run(nested())          # RuntimeError: asyncio.run() cannot be called from a running event loop
 
 exec(&quot;def f():\n    await work()&quot;)   # SyntaxError: &#x27;await&#x27; outside async function</code></pre>
-<p><b>Why I/O-bound?</b> Async speeds things up by overlapping <i>waiting</i>: while one task waits for the network or disk, the loop runs another. CPU-bound work does not wait, and with one thread there is nothing to overlap it with, so it gains nothing; worse, it blocks every other task until it finishes. For CPU-bound work inside async code, hand it to a process pool (<a class="xref" href="#203-multiprocessing"></a>) with <span class="lit">loop.run_in_executor</span>; for a blocking call that is not async-aware, <span class="lit">asyncio.to_thread</span> runs it in a thread so that the loop keeps going.</p>
+<p><b>Why I/O-bound?</b> Async speeds things up by overlapping <i>waiting</i>: while one task waits for the network or disk, the loop runs another. CPU-bound work does not wait, and with one thread there is nothing to overlap it with, so it gains nothing; worse, it blocks every other task until it finishes. For CPU-bound work inside async code, hand it to a process pool (<a class="xref" href="#203-multiprocessing"></a>) or an interpreter pool (<a class="xref" href="#subinterpreters-314"></a>) with <span class="lit">loop.run_in_executor</span>; for a blocking call that is not async-aware, <span class="lit">asyncio.to_thread</span> runs it in a thread so that the loop keeps going.</p>
 <pre class="ex"><code class="language-python">import asyncio, time
 
 async def blocking():
@@ -3184,6 +3259,118 @@ async def too_slow():
         await asyncio.sleep(1)
 
 asyncio.run(too_slow())        # TimeoutError</code></pre>
+<h3 id="tasks-and-taskgroup-311">Tasks and TaskGroup (3.11+)</h3>
+<p>A <b>task</b> wraps a coroutine and schedules it to run on the event loop, concurrently with other tasks. A <span class="lit">TaskGroup</span> is an <span class="lit">async with</span> block that owns the tasks it creates, and the block does not exit until all of them have finished:</p>
+<pre class="ex"><code class="language-python">import asyncio
+
+async def fetch(url):
+    await asyncio.sleep(0.1)       # stands in for network I/O
+    return f"data from {url}"
+
+async def main():
+    async with asyncio.TaskGroup() as tg:
+        t1 = tg.create_task(fetch("url1"))
+        t2 = tg.create_task(fetch("url2"))
+    return t1.result(), t2.result()   # both tasks have finished here
+
+asyncio.run(main())            # ("data from url1", "data from url2")</code></pre>
+<p>It differs from <span class="lit">gather</span> in what happens when a task fails. <span class="lit">gather</span> raises the first exception but leaves the other tasks running, with nothing waiting for them. <span class="lit">TaskGroup</span> cancels the other tasks, waits for them to stop, and then raises all the errors together as an <span class="lit">ExceptionGroup</span> (<a class="xref" href="#105-exception-groups-311"></a>). This is <b>structured concurrency</b>: no task outlives the block that started it. Prefer <span class="lit">TaskGroup</span> in new code.</p>
+<pre class="ex"><code class="language-python">import asyncio
+
+log = []
+async def job(name, delay, fail=False):
+    try:
+        await asyncio.sleep(delay)
+        if fail:
+            raise ValueError(name)
+        log.append(f"{name} finished")
+    except asyncio.CancelledError:
+        log.append(f"{name} cancelled")
+        raise                      # always re-raise CancelledError
+
+async def with_gather():
+    try:
+        await asyncio.gather(job("a", 0.1, fail=True), job("b", 0.3))
+    except ValueError:
+        log.append("gather raised")
+    await asyncio.sleep(0.5)       # meanwhile, b is still running
+
+async def with_taskgroup():
+    try:
+        async with asyncio.TaskGroup() as tg:
+            tg.create_task(job("a", 0.1, fail=True))
+            tg.create_task(job("b", 0.3))
+    except* ValueError:
+        log.append("TaskGroup raised")
+
+asyncio.run(with_gather())
+log                            # ["gather raised", "b finished"] — b kept running after the failure
+log.clear()
+asyncio.run(with_taskgroup())
+log                            # ["b cancelled", "TaskGroup raised"] — b was stopped first</code></pre>
+<p>A task can also be started on its own with <span class="lit">asyncio.create_task(coro)</span>. The event loop keeps only a weak reference to it, so a task that nothing else refers to can be garbage-collected before it finishes. Keep a reference to it (in a set, for example), or use a <span class="lit">TaskGroup</span>, which keeps one for you.</p>
+<h3 id="timeouts-and-cancellation">Timeouts and Cancellation</h3>
+<p>asyncio stops a task by <b>cancelling</b> it: <span class="lit">task.cancel()</span> raises <span class="lit">CancelledError</span> inside the task, at the <span class="lit">await</span> where it is suspended. A timeout cancels the task that is waiting and then raises the built-in <span class="lit">TimeoutError</span>; a <span class="lit">TaskGroup</span> cancels its remaining tasks the same way.</p>
+<pre class="ex"><code class="language-python">import asyncio
+
+async def slow():
+    async with asyncio.timeout(0.1):   # a deadline for everything in the block
+        await asyncio.sleep(10)
+
+asyncio.run(slow())            # TimeoutError
+asyncio.run(asyncio.wait_for(asyncio.sleep(10), timeout=0.1))   # TimeoutError — the same, for one awaitable
+
+log = []
+async def worker():
+    try:
+        await asyncio.sleep(10)
+    finally:
+        log.append("cleaned up")   # runs when the task is cancelled, too
+
+async def main():
+    task = asyncio.create_task(worker())
+    await asyncio.sleep(0.1)
+    task.cancel()
+    try:
+        await task
+    except asyncio.CancelledError:
+        return task.cancelled()
+
+asyncio.run(main())            # True
+log                            # ["cleaned up"]
+issubclass(asyncio.CancelledError, Exception)   # False — so except Exception does not catch it</code></pre>
+<p><b>Rules for cancellation:</b></p>
+<ul style="margin: 0.4rem 0; padding-left: 1.2rem;">
+<li>Put cleanup in <span class="lit">try</span>/<span class="lit">finally</span> or <span class="lit">async with</span>. If you catch <span class="lit">CancelledError</span>, re-raise it: a task that swallows it breaks timeouts and <span class="lit">TaskGroup</span>.</li>
+<li>Cancellation arrives only at an <span class="lit">await</span>, so the code between two <span class="lit">await</span>s is never interrupted.</li>
+<li><span class="lit">asyncio.shield(aw)</span> protects an awaitable from being cancelled along with the task that awaits it.</li>
+</ul>
+<h3 id="async-queues">Queues</h3>
+<p><span class="lit">asyncio.Queue</span> passes work from producer tasks to consumer tasks. <span class="lit">put</span> and <span class="lit">get</span> are awaited; <span class="lit">put</span> waits while a queue with a <span class="lit">maxsize</span> is full. <span class="lit">join()</span> waits until <span class="lit">task_done()</span> has been called for every item put. <span class="lit">shutdown()</span> (3.13+) makes <span class="lit">get</span> raise <span class="lit">QueueShutDown</span> once the queue is empty, so the workers can return:</p>
+<pre class="ex" data-min-python="3.13"><code class="language-python">import asyncio
+
+async def worker(queue, done):
+    while True:
+        try:
+            item = await queue.get()
+        except asyncio.QueueShutDown:
+            return                 # shut down and empty
+        done.append(item * 10)
+        queue.task_done()
+
+async def main():
+    queue, done = asyncio.Queue(maxsize=10), []
+    async with asyncio.TaskGroup() as tg:
+        for _ in range(3):
+            tg.create_task(worker(queue, done))
+        for item in range(6):
+            await queue.put(item)
+        await queue.join()         # every item has been processed
+        queue.shutdown()           # lets the workers return
+    return sorted(done)
+
+asyncio.run(main())            # [0, 10, 20, 30, 40, 50]</code></pre>
+<p>To see what a running asyncio program is doing, 3.14 can list its tasks from another terminal: <span class="lit">python -m asyncio ps PID</span> prints a table, and <span class="lit">python -m asyncio pstree PID</span> a tree of which task is awaiting which.</p>
 <h3 id="205-concurrentfutures">concurrent.futures</h3>
 <p>A high-level interface for both threading and multiprocessing.</p>
 <pre class="ex" data-setup="task = lambda a: a * 2; args = [1, 2, 3]"><code class="language-python">from concurrent.futures import ThreadPoolExecutor, ProcessPoolExecutor
@@ -3192,6 +3379,60 @@ with ThreadPoolExecutor(max_workers=4) as executor:
     futures = [executor.submit(task, arg) for arg in args]
     for f in futures:
         result = f.result()    # blocks until complete</code></pre>
+<h3 id="subinterpreters-314">Subinterpreters (3.14+)</h3>
+<p>One process can run several Python interpreters. Each <b>subinterpreter</b> has its own imported modules, its own global variables and its own GIL, so subinterpreters run Python code in parallel on separate cores. They are isolated, like processes: no Python objects are shared, and values passed between interpreters are copied. Unlike processes, they live in the same operating-system process, so starting one is cheap (about 10 ms) and some data can be passed without pickling. The module is <span class="lit">concurrent.interpreters</span>:</p>
+<pre class="ex" data-min-python="3.14"><code class="language-python">from concurrent import interpreters
+
+interp = interpreters.create()
+interp.exec("x = 6 * 7")                   # run source code in the interpreter's __main__
+interp.exec("print(x)")                    # prints 42: its globals persist between calls
+
+def square(n):
+    return n * n
+
+interp.call(square, 7)                     # 49 — call a function there, get the result back
+
+interp.exec("1 / 0")                       # ExecutionFailed — the ZeroDivisionError was raised in the interpreter
+interp.close()</code></pre>
+<p>For parallel work, <span class="lit">InterpreterPoolExecutor</span> has the same interface as the other <span class="lit">concurrent.futures</span> executors:</p>
+<pre class="ex" data-min-python="3.14"><code class="language-python">from concurrent.futures import InterpreterPoolExecutor
+
+def cpu_bound(n):
+    total = 0
+    for i in range(n):
+        total += i * i
+    return total
+
+if __name__ == "__main__":
+    with InterpreterPoolExecutor(max_workers=4) as executor:
+        results = list(executor.map(cpu_bound, [1_000_000] * 4))</code></pre>
+<p>Measured on 3.14 with 4 cores, for four calls of <span class="lit">cpu_bound(3_000_000)</span>:</p>
+<table class="grid">
+<tr><th>Run with</th><th>Time</th><th></th></tr>
+<tr><td>A plain loop, one call after another</td><td>0.90 s</td><td></td></tr>
+<tr><td><span class="lit">ThreadPoolExecutor</span></td><td>1.25 s</td><td>Slower than the loop: the GIL allows one thread at a time</td></tr>
+<tr><td><span class="lit">ProcessPoolExecutor</span></td><td>0.37 s</td><td>Parallel; includes starting 4 processes</td></tr>
+<tr><td><span class="lit">InterpreterPoolExecutor</span></td><td>0.28 s</td><td>Parallel; interpreters start faster than processes</td></tr>
+</table>
+<p><b>Passing data.</b> <span class="lit">prepare_main()</span> binds names in an interpreter's <span class="lit">__main__</span>. A queue from <span class="lit">create_queue()</span> carries values in both directions:</p>
+<pre class="ex" data-min-python="3.14"><code class="language-python">from concurrent import interpreters
+
+queue = interpreters.create_queue()
+interp = interpreters.create()
+interp.prepare_main(queue=queue)           # the name queue now exists in the interpreter
+interp.exec("queue.put(('result', 42))")
+queue.get()                                # ('result', 42)
+interpreters.is_shareable((1, "a"))        # True — passed without pickling
+interpreters.is_shareable([1, 2])          # False — pickled, so the receiver gets a copy
+interp.close()</code></pre>
+<p>Values of the <b>shareable</b> types are passed directly: <span class="lit">None</span>, <span class="lit">bool</span>, <span class="lit">int</span>, <span class="lit">float</span>, <span class="lit">str</span>, <span class="lit">bytes</span>, tuples of these, interpreter queues, and <span class="lit">memoryview</span>. A memoryview gives the receiver access to the same buffer, without copying. Any other value is pickled, so it must be picklable, and the receiver gets a copy rather than the original object.</p>
+<p><b>Limitations:</b></p>
+<ul style="margin: 0.4rem 0; padding-left: 1.2rem;">
+<li>A C extension module must declare that it supports subinterpreters; one that does not raises <span class="lit">ImportError</span> when imported in a subinterpreter. Many popular packages do not yet support them. NumPy, for example, does not.</li>
+<li>Every interpreter imports its own copy of each module it uses, which costs time and memory.</li>
+<li>Isolation is the point: there are no shared objects or locks across interpreters, only values passed through calls and queues.</li>
+</ul>
+<p>Compared with the other options: threads share everything but run one at a time under the GIL; processes are parallel and isolated but slower to start and must pickle all data; subinterpreters are parallel and isolated, start quickly, and avoid pickling for simple values, but need extension modules that support them.</p>
 <h2 id="21-the-data-model-dunder-methods">The Data Model (Dunder Methods)</h2>
 <p>Dunder (&ldquo;double underscore&rdquo;) methods are how a class plugs into Python&#x27;s syntax and built-in functions: <span class="lit">a + b</span> calls <span class="lit">a.__add__(b)</span>, <span class="lit">len(x)</span> calls <span class="lit">x.__len__()</span>, and so on. You define them; Python calls them. Each subsection below is a small class that uses a group of them.</p>
 <h3 id="211-object-lifecycle">Object Lifecycle</h3>
@@ -3786,6 +4027,115 @@ def test_big_computation():       # run with: pytest -m slow
 <p><b>Approximate comparisons:</b></p>
 <pre class="ex"><code class="language-python">def test_float():
     assert 0.1 + 0.2 == pytest.approx(0.3)</code></pre>
+<h2 id="profiling">Profiling</h2>
+<p>Measure before optimising: the slow part is rarely where you expect. Python's standard library has tools for three questions: how long a small snippet takes (<span class="lit">timeit</span>), where a whole program spends its time (a profiler), and where it allocates memory (<span class="lit">tracemalloc</span>).</p>
+<table class="grid">
+<tr><th>Tool</th><th>Measures</th><th>Overhead</th><th>Use it to</th></tr>
+<tr><td><span class="lit">timeit</span></td><td>One snippet, run many times</td><td>None on the code measured</td><td>Compare two ways of writing a line</td></tr>
+<tr><td><span class="lit">time.perf_counter</span></td><td>Elapsed time of a block</td><td>None</td><td>Time one step inside a running program</td></tr>
+<tr><td><span class="lit">cProfile</span></td><td>Every call: exact counts and times</td><td>High on code that makes many small calls</td><td>Find which functions are called, how often, and their cost</td></tr>
+<tr><td><span class="lit">profiling.sampling</span> (3.15+)</td><td>The call stack, about 1000 times a second</td><td>Low; runs in a separate process</td><td>Find where time goes in realistic runs, or in a process that is already running</td></tr>
+<tr><td><span class="lit">tracemalloc</span></td><td>Memory allocated by Python, per source line</td><td>Moderate</td><td>Find what uses memory, or what keeps growing</td></tr>
+</table>
+<h3 id="profiling-timeit">timeit</h3>
+<p><span class="lit">timeit</span> runs a statement many times and reports the time per run. It turns off garbage collection while timing, and its command line picks the number of loops automatically:</p>
+<pre class="ex"><code class="language-bash">python -m timeit "sum(range(1000))"
+# 20000 loops, best of 5: 13.1 usec per loop
+python -m timeit -s "data = list(range(1000))" "sorted(data)"   # -s: setup, not timed
+# 100000 loops, best of 5: 3.4 usec per loop</code></pre>
+<p>From code, <span class="lit">timeit()</span> returns the total seconds for <span class="lit">number</span> runs. Use the <b>minimum</b> of several repeats: other activity on the machine can only make a run slower, so the minimum is the least noisy estimate.</p>
+<pre class="ex"><code class="language-python">import timeit
+timeit.timeit("sum(range(1000))", number=10_000)              # total seconds for 10,000 runs
+times = timeit.repeat(lambda: sum(range(1000)), number=10_000, repeat=5)
+min(times) / 10_000                                           # seconds per run</code></pre>
+<p>To time one step of a real program, use <span class="lit">time.perf_counter()</span>, the highest-resolution clock. <span class="lit">time.time()</span> can jump when the system clock is adjusted.</p>
+<pre class="ex"><code class="language-python">import time
+start = time.perf_counter()
+total = sum(i * i for i in range(100_000))
+elapsed = time.perf_counter() - start    # seconds, as a float</code></pre>
+<h3 id="profiling-cprofile">cProfile</h3>
+<p><span class="lit">cProfile</span> is a <b>tracing</b> (deterministic) profiler: it records every function call and return. From the command line:</p>
+<pre class="ex"><code class="language-bash">python -m cProfile -s cumulative script.py   # print a table, sorted by cumulative time
+python -m cProfile -o prof.out script.py     # save the data for pstats</code></pre>
+<pre class="ex"><code class="language-plaintext">         200066 function calls in 0.430 seconds
+
+   Ordered by: cumulative time
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+        1    0.002    0.002    0.430    0.430 script.py:5(main)
+       30    0.310    0.010    0.355    0.012 script.py:1(slow_sum)
+        1    0.021    0.021    0.073    0.073 {built-in method builtins.sorted}
+   200001    0.053    0.000    0.053    0.000 script.py:8(&lt;genexpr&gt;)</code></pre>
+<p><b>Reading the columns:</b></p>
+<ul style="margin: 0.4rem 0; padding-left: 1.2rem;">
+<li><span class="lit">ncalls</span> — number of calls. <span class="lit">3/1</span> means 3 calls in total, 1 of them not recursive.</li>
+<li><span class="lit">tottime</span> — time in the function itself, <b>excluding</b> the functions it calls. Sort by this to find the code that does the work.</li>
+<li><span class="lit">cumtime</span> — time in the function <b>including</b> everything it calls. Sort by this to find the expensive top-level operations.</li>
+<li><span class="lit">percall</span> — the column to its left divided by <span class="lit">ncalls</span>.</li>
+</ul>
+<p>To profile one part of a program, use <span class="lit">cProfile.Profile</span> as a context manager and examine the results with <span class="lit">pstats</span>:</p>
+<pre class="ex"><code class="language-python">import cProfile, pstats
+
+def slow_sum(n):
+    return sum([i * i for i in range(n)])
+
+with cProfile.Profile() as pr:
+    for _ in range(10):
+        slow_sum(100_000)
+
+stats = pstats.Stats(pr)
+stats.sort_stats(pstats.SortKey.TIME)     # by tottime; or CUMULATIVE, CALLS
+stats.print_stats(5)                      # top 5 rows
+stats.print_callers("slow_sum")           # who called it</code></pre>
+<p><b>Caveats:</b></p>
+<ul style="margin: 0.4rem 0; padding-left: 1.2rem;">
+<li>Tracing has a cost for every call, so code that makes many small calls runs much slower under <span class="lit">cProfile</span>, and its profile overstates the cost of those calls.</li>
+<li>Since 3.12, list, dict and set comprehensions are inlined into the function that contains them, so their time is counted in that function. Generator expressions still appear as separate <span class="lit">&lt;genexpr&gt;</span> rows.</li>
+<li>It profiles only the thread that started it. For asyncio code, time spent waiting is attributed to the event loop rather than to the coroutine that is waiting.</li>
+</ul>
+<p>In 3.15, <span class="lit">cProfile</span> is also available as <span class="lit">profiling.tracing</span>. The pure-Python <span class="lit">profile</span> module is deprecated and is to be removed in 3.17.</p>
+<h3 id="profiling-sampling">Sampling Profiler (3.15+)</h3>
+<p>A <b>sampling</b> profiler does not trace every call. It reads the program's call stack at regular intervals (1000 times a second by default) and counts how often each function appears. A function that appears in 30% of the samples took about 30% of the time. Python 3.15 includes one, <span class="lit">profiling.sampling</span>. It reads the target's memory from a separate process, so it barely slows the program down. That means it can profile realistic workloads, and it can attach to a process that is already running.</p>
+<pre class="ex"><code class="language-bash">python -m profiling.sampling run script.py          # run a script and print a table
+python -m profiling.sampling run -m mypkg           # run a module (like python -m)
+python -m profiling.sampling run --flamegraph -o prof.html script.py   # interactive flame graph
+python -m profiling.sampling attach 1234            # profile a running process, by PID
+python -m profiling.sampling attach --live 1234     # live, top-like view
+python -m profiling.sampling dump 1234              # print every thread's current stack, once</code></pre>
+<pre class="ex"><code class="language-plaintext">Captured 460 samples in 0.46 seconds
+       nsamples   sample%  tottime (ms)    cumul%  cumtime (ms)  filename:lineno(function)
+        424/424      93.6       424.000      93.6       424.000  script.py:2(slow_sum)
+          12/12       2.6        12.000       2.6        12.000  script.py:8(main.&lt;locals&gt;.&lt;genexpr&gt;)
+          2/426       0.4         2.000      94.0       426.000  script.py:7(main)</code></pre>
+<p><span class="lit">nsamples</span> is <i>direct/cumulative</i>: how many samples were taken while the function itself was running, and how many while it was anywhere on the stack. These play the same roles as <span class="lit">tottime</span> and <span class="lit">cumtime</span> in <span class="lit">cProfile</span>. The times are estimates, calculated from the sample counts. Rows are per line, so <span class="lit">main</span> appears once for each of its lines that was sampled.</p>
+<p>Useful options:</p>
+<ul style="margin: 0.4rem 0; padding-left: 1.2rem;">
+<li><span class="lit">-a</span> — sample all threads, not just the main thread.</li>
+<li><span class="lit">--mode cpu</span> — count only samples taken while the thread is running on a CPU, which leaves out time spent waiting for I/O or sleeping. The default, <span class="lit">wall</span>, counts every sample. <span class="lit">gil</span> counts only samples taken while the thread holds the GIL.</li>
+<li><span class="lit">--async-aware</span> — reconstruct asyncio task stacks, so time is charged to the coroutine rather than the event loop.</li>
+<li><span class="lit">-r 10khz</span> — sampling rate; <span class="lit">-d 30</span> — stop after 30 seconds.</li>
+</ul>
+<p>Sampling cannot count calls, and a function that runs for less time than the sampling interval may never appear. Attaching to a running process needs permission to read its memory, as a debugger does; on Linux this may require root, depending on the system's ptrace settings. Before 3.15, the third-party <span class="lit">py-spy</span> provides the same kind of profiler.</p>
+<h3 id="profiling-tracemalloc">Memory: tracemalloc</h3>
+<p><span class="lit">tracemalloc</span> records the source line responsible for each memory block that Python allocates:</p>
+<pre class="ex"><code class="language-python">import tracemalloc
+tracemalloc.start()
+data = [str(i) * 10 for i in range(100_000)]
+current, peak = tracemalloc.get_traced_memory()   # bytes allocated now, and the maximum so far
+snapshot = tracemalloc.take_snapshot()
+for stat in snapshot.statistics("lineno")[:3]:
+    print(stat)          # e.g. script.py:3: size=9560 KiB, count=100001, average=98 B
+tracemalloc.stop()</code></pre>
+<p>To find a leak, take two snapshots and compare them. The lines whose allocations changed most are listed first:</p>
+<pre class="ex"><code class="language-python">import tracemalloc
+tracemalloc.start()
+before = tracemalloc.take_snapshot()
+cache = [bytes(1000) for _ in range(1000)]        # the "leak"
+after = tracemalloc.take_snapshot()
+for diff in after.compare_to(before, "lineno")[:3]:
+    print(diff)          # e.g. script.py:4: size=1008 KiB (+1008 KiB), count=1001 (+1001), ...
+tracemalloc.stop()</code></pre>
+<p><span class="lit">tracemalloc</span> sees only memory allocated through Python's allocator. Memory that C libraries allocate for themselves is not counted unless the extension reports it to <span class="lit">tracemalloc</span> (NumPy does).</p>
 <h2 id="25-quirks-and-gotchas">Quirks and Gotchas</h2>
 <h3 id="251-mutable-default-arguments">Mutable Default Arguments</h3>
 <p>Default argument values are evaluated <b>once</b>, when the function is defined — not on each call. Mutable defaults are shared across calls.</p>

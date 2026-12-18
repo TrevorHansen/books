@@ -27,6 +27,9 @@ the value, `print(p)  # (3, 4)` checks the output, and
 and ones starting `e.g.` are not checked. Excerpts that need names from their context get a hidden
 `data-setup` attribute on their `<pre>`; ones that are not runnable code
 (grammar templates, lists of method signatures) carry `data-check="skip"`.
+Excerpts that need a newer Python than the one running (t-strings need 3.14)
+carry `data-min-python="3.14"` and are skipped on older versions, so run the
+check under the newest Python to cover every excerpt.
 
 ## Licence
 
