@@ -377,6 +377,11 @@ document.addEventListener('DOMContentLoaded', () => {
     font-weight: 600;
     margin: 1.75rem 0 0.5rem;
   }
+  h4 {
+    font-size: 0.97rem;
+    font-weight: 600;
+    margin: 1.25rem 0 0.4rem;
+  }
   .pair {
     display: grid;
     grid-template-columns: 1fr 1.2fr;
@@ -701,9 +706,12 @@ document.addEventListener('DOMContentLoaded', () => {
 <pre class="ex"><code class="language-python">café = &quot;délicieux&quot;
 π = 3.14159
 # Grüße aus Berlin</code></pre>
-<p><b>Modules.</b> A <b>module</b> is a file of Python code that other code loads with <span class="lit">import</span>. Importing runs the file once and gives a module object whose attributes are the file&#x27;s top-level names, as in <span class="lit">math.pi</span>. A <b>package</b> is a directory of modules (<a class="xref" href="#11-modules-and-packages"></a>).</p>
-<p><b>File names.</b> Source files usually end in <span class="lit">.py</span>, but only <span class="lit">import</span> requires it. A script you run can have any name: <span class="lit">python tool</span> runs a file called <span class="lit">tool</span>, and on Unix a file whose first line is <span class="lit">#!/usr/bin/env python3</span>, marked executable, runs as <span class="lit">./tool</span>. (On Windows, <span class="lit">.pyw</span> marks a script to run without a console window.) To be imported, a module must be a file <span class="lit">name.py</span> (or a compiled <span class="lit">.pyc</span>, or an extension module <span class="lit">.so</span> / <span class="lit">.pyd</span>), and <span class="lit">name</span> must be an identifier, so <span class="lit">my-tool.py</span> cannot be imported with an <span class="lit">import</span> statement.</p>
-<p><b>Case.</b> Module names are case-sensitive on every platform. Linux file systems are case-sensitive anyway. Windows and macOS file systems usually are not, but Python checks the case of a module&#x27;s file name itself, so <span class="lit">import helper</span> does not find <span class="lit">Helper.py</span> there either (unless the <span class="lit">PYTHONCASEOK</span> environment variable is set). The file name given to <span class="lit">python</span> on the command line is a different matter: the operating system opens that file, so on Windows <span class="lit">python Tool.py</span> runs <span class="lit">tool.py</span>.</p>
+<h4>Modules</h4>
+<p>A <b>module</b> is a file of Python code that other code loads with <span class="lit">import</span>. Importing runs the file once and gives a module object whose attributes are the file&#x27;s top-level names, as in <span class="lit">math.pi</span>. A <b>package</b> is a directory of modules (<a class="xref" href="#11-modules-and-packages"></a>).</p>
+<h4>File names</h4>
+<p>Source files usually end in <span class="lit">.py</span>, but only <span class="lit">import</span> requires it. A script you run can have any name: <span class="lit">python tool</span> runs a file called <span class="lit">tool</span>, and on Unix a file whose first line is <span class="lit">#!/usr/bin/env python3</span>, marked executable, runs as <span class="lit">./tool</span>. (On Windows, <span class="lit">.pyw</span> marks a script to run without a console window.) To be imported, a module must be a file <span class="lit">name.py</span> (or a compiled <span class="lit">.pyc</span>, or an extension module <span class="lit">.so</span> / <span class="lit">.pyd</span>), and <span class="lit">name</span> must be an identifier, so <span class="lit">my-tool.py</span> cannot be imported with an <span class="lit">import</span> statement.</p>
+<h4>Case</h4>
+<p>Module names are case-sensitive on every platform. Linux file systems are case-sensitive anyway. Windows and macOS file systems usually are not, but Python checks the case of a module&#x27;s file name itself, so <span class="lit">import helper</span> does not find <span class="lit">Helper.py</span> there either (unless the <span class="lit">PYTHONCASEOK</span> environment variable is set). The file name given to <span class="lit">python</span> on the command line is a different matter: the operating system opens that file, so on Windows <span class="lit">python Tool.py</span> runs <span class="lit">tool.py</span>.</p>
 <pre class="ex" data-setup="from pathlib import Path; Path(&#x27;tool&#x27;).write_text(&#x27;answer = 42&#x27;); Path(&#x27;Helper.py&#x27;).write_text(&#x27;x = 1&#x27;); Path(&#x27;my-tool.py&#x27;).write_text(&#x27;y = 2&#x27;)"><code class="language-python"># This directory holds: tool (no extension), Helper.py, my-tool.py
 import runpy
 runpy.run_path(&quot;tool&quot;)[&quot;answer&quot;]   # 42 — runs, as `python tool` would
@@ -873,7 +881,8 @@ gc.is_tracked([])              # True — a list can refer to other objects
 gc.is_tracked(Node())          # True
 gc.is_tracked(42)              # False — an int refers to nothing: never in a cycle
 gc.get_threshold()             # e.g. (2000, 10, 10) — when it runs automatically</code></pre>
-<p><b>How a collection finds garbage.</b> The <i>group</i> is the set of tracked objects in the generation being collected. Their reference counts already say how many references point at each one; the collector works out how many of those come from <i>outside</i> the group (from a variable, from an older object, from code that is running). An object referred to from outside is in use, and so is everything it refers to. The rest can only be reached from inside the group, so nothing can ever use them again.</p>
+<h4>How a collection finds garbage</h4>
+<p>The <i>group</i> is the set of tracked objects in the generation being collected. Their reference counts already say how many references point at each one; the collector works out how many of those come from <i>outside</i> the group (from a variable, from an older object, from code that is running). An object referred to from outside is in use, and so is everything it refers to. The rest can only be reached from inside the group, so nothing can ever use them again.</p>
 <ol>
 <li>Copy each object&#x27;s reference count into a scratch counter.</li>
 <li>For every reference from one object in the group to another, subtract 1 from the target&#x27;s counter. What is left counts the references from outside.</li>
@@ -939,7 +948,8 @@ math.isclose(0.1 + 0.2, 0.3)              # True
 cmath.isclose((0.1 + 0.1j) + (0.2 + 0.2j), 0.3 + 0.3j)  # True
 math.isclose(1.0, 1.001, rel_tol=1e-2)    # True (relative tolerance)
 math.isclose(0.0, 1e-10, abs_tol=1e-9)    # True (absolute tolerance)</code></pre>
-<p><b>math or cmath?</b> Both are standard-library modules, so they must be imported, but nothing has to be installed. <span class="lit">math</span> works on real numbers (<span class="lit">int</span>, <span class="lit">float</span>) and returns <span class="lit">float</span>; it rejects <span class="lit">complex</span> arguments and treats results that would be complex as domain errors. <span class="lit">cmath</span> takes real or complex arguments and always returns <span class="lit">complex</span>. Neither chooses for you at run time: the function you call decides, whatever type the value happens to have. Operators and built-ins such as <span class="lit">**</span> and <span class="lit">abs</span>, by contrast, dispatch on the operand&#x27;s type, so they work for both.</p>
+<h4>math or cmath?</h4>
+<p>Both are standard-library modules, so they must be imported, but nothing has to be installed. <span class="lit">math</span> works on real numbers (<span class="lit">int</span>, <span class="lit">float</span>) and returns <span class="lit">float</span>; it rejects <span class="lit">complex</span> arguments and treats results that would be complex as domain errors. <span class="lit">cmath</span> takes real or complex arguments and always returns <span class="lit">complex</span>. Neither chooses for you at run time: the function you call decides, whatever type the value happens to have. Operators and built-ins such as <span class="lit">**</span> and <span class="lit">abs</span>, by contrast, dispatch on the operand&#x27;s type, so they work for both.</p>
 <pre class="ex"><code class="language-python">import math, cmath
 math.sqrt(4)                   # 2.0
 math.sqrt(-1)                  # ValueError: math domain error
@@ -1347,8 +1357,10 @@ describe(&quot;hi&quot;)                 # &quot;string: hi&quot;
 describe([1, 2])               # &quot;two-element list: 1, 2&quot;
 describe({&quot;name&quot;: &quot;Alice&quot;})    # &quot;dict with name: Alice&quot;</code></pre>
 <p>A <span class="lit">match</span> statement compares one value against a series of <b>patterns</b>, top to bottom, and runs the first <span class="lit">case</span> that matches; if none matches, nothing happens. Patterns test the <i>shape</i> of the value as well as its contents, and can bind parts of it to names.</p>
-<p><b>Literal, capture and wildcard patterns.</b> A literal (<span class="lit">0</span>, <span class="lit">"quit"</span>, <span class="lit">None</span>) matches an equal value. A bare name is a <i>capture</i>: it matches anything and binds it. <span class="lit">_</span> matches anything and binds nothing, so <span class="lit">case _:</span> is the default.</p>
-<p><b>Sequence patterns</b> match <span class="lit">list</span>s and <span class="lit">tuple</span>s (not strings) of the right length; <span class="lit">*rest</span> collects any remaining items.</p>
+<h4>Literal, capture and wildcard patterns</h4>
+<p>A literal (<span class="lit">0</span>, <span class="lit">"quit"</span>, <span class="lit">None</span>) matches an equal value. A bare name is a <i>capture</i>: it matches anything and binds it. <span class="lit">_</span> matches anything and binds nothing, so <span class="lit">case _:</span> is the default.</p>
+<h4>Sequence patterns</h4>
+<p>They match <span class="lit">list</span>s and <span class="lit">tuple</span>s (not strings) of the right length; <span class="lit">*rest</span> collects any remaining items.</p>
 <pre class="ex"><code class="language-python">def command(text):
     match text.split():
         case [&quot;quit&quot;]:
@@ -1362,7 +1374,8 @@ describe({&quot;name&quot;: &quot;Alice&quot;})    # &quot;dict with name: Alice
 
 command(&quot;quit&quot;), command(&quot;go north&quot;)   # (&quot;bye&quot;, &quot;going north&quot;)
 command(&quot;drop a b c&quot;), command(&quot;dance&quot;)  # (&quot;dropping 3&quot;, &quot;unknown&quot;)</code></pre>
-<p><b>Mapping patterns</b> match <span class="lit">dict</span>s that have the given keys; other keys are ignored.</p>
+<h4>Mapping patterns</h4>
+<p>They match <span class="lit">dict</span>s that have the given keys; other keys are ignored.</p>
 <pre class="ex"><code class="language-python">def handle(event):
     match event:
         case {&quot;type&quot;: &quot;click&quot;, &quot;x&quot;: x, &quot;y&quot;: y}:
@@ -1373,7 +1386,8 @@ command(&quot;drop a b c&quot;), command(&quot;dance&quot;)  # (&quot;dropping 3
 handle({&quot;type&quot;: &quot;click&quot;, &quot;x&quot;: 1, &quot;y&quot;: 2, &quot;button&quot;: &quot;left&quot;})   # &quot;click at 1,2&quot;
 handle({&quot;type&quot;: &quot;key&quot;, &quot;key&quot;: &quot;q&quot;})                            # &quot;key q&quot;
 handle({&quot;type&quot;: &quot;scroll&quot;}) is None                             # True — no case matched</code></pre>
-<p><b>Class patterns</b> match instances of a class and test their attributes by keyword. Positional arguments need the class to define <span class="lit">__match_args__</span>, which data classes do automatically. <b>OR patterns</b> combine alternatives with <span class="lit">|</span>, a <b>guard</b> (<span class="lit">if</span> after the pattern) adds a condition, and <span class="lit">as</span> binds the whole matched value.</p>
+<h4>Class patterns</h4>
+<p>They match instances of a class and test their attributes by keyword. Positional arguments need the class to define <span class="lit">__match_args__</span>, which data classes do automatically. <b>OR patterns</b> combine alternatives with <span class="lit">|</span>, a <b>guard</b> (<span class="lit">if</span> after the pattern) adds a condition, and <span class="lit">as</span> binds the whole matched value.</p>
 <pre class="ex"><code class="language-python">from dataclasses import dataclass
 
 @dataclass
@@ -1403,7 +1417,8 @@ def kind(word):
             return &quot;other text&quot;
 
 kind(&quot;east&quot;), kind(&quot;up&quot;)       # (&quot;direction: east&quot;, &quot;other text&quot;)</code></pre>
-<p><b>A trap:</b> a bare name in a pattern is always a capture, never a comparison with a variable of that name. To compare against a constant, use a dotted name such as <span class="lit">Color.RED</span>, which is treated as a value.</p>
+<h4>A trap</h4>
+<p>a bare name in a pattern is always a capture, never a comparison with a variable of that name. To compare against a constant, use a dotted name such as <span class="lit">Color.RED</span>, which is treated as a value.</p>
 <pre class="ex"><code class="language-python">RED = &quot;red&quot;
 match &quot;blue&quot;:
     case RED:                  # not a comparison: binds RED to the value
@@ -1427,7 +1442,7 @@ del obj.attr                   # delete attribute</code></pre>
 result = add(3, 4)             # 7</code></pre>
 <p>A function without a <span class="lit">return</span> statement (or with bare <span class="lit">return</span>) returns <span class="lit">None</span>.</p>
 <h3 id="52-parameters">Parameters</h3>
-<p><b>Positional and keyword arguments:</b></p>
+<h4>Positional and keyword arguments</h4>
 <pre class="ex"><code class="language-python">def greet(name, greeting=&quot;Hello&quot;):
     return f&quot;{greeting}, {name}!&quot;
 
@@ -1774,7 +1789,8 @@ per_char(&quot;😀&quot;)                 # 4 — beyond U+FFFF
 sys.getsizeof(&quot;a&quot; * 100)       # e.g. 141
 sys.getsizeof(&quot;a&quot; * 99 + &quot;😀&quot;) # e.g. 460 — one emoji widens the whole string
 len(&quot;😀&quot;), len(&quot;😀&quot;.encode(&quot;utf-8&quot;))   # (1, 4) — one code point; four bytes in UTF-8</code></pre>
-<p><b>What a string object holds.</b> In CPython every object starts with a reference count and a pointer to its type. A string adds its length in code points, its hash (computed on first use, then kept) and a few flag bits, among them the width (1, 2 or 4 bytes) and whether it is pure ASCII. The text itself follows directly after this header, in the same block of memory, ending with a null: there is no pointer to it. A non-ASCII string has a larger header, with room for a pointer to a UTF-8 copy of its text, which CPython creates only when C code asks for one. (Instances of subclasses of <span class="lit">str</span> are the exception: their text is kept in a separate block, reached through a pointer.) On a 64-bit build the header is 40 bytes for an ASCII string and 56 bytes otherwise.</p>
+<h4>What a string object holds</h4>
+<p>In CPython every object starts with a reference count and a pointer to its type. A string adds its length in code points, its hash (computed on first use, then kept) and a few flag bits, among them the width (1, 2 or 4 bytes) and whether it is pure ASCII. The text itself follows directly after this header, in the same block of memory, ending with a null: there is no pointer to it. A non-ASCII string has a larger header, with room for a pointer to a UTF-8 copy of its text, which CPython creates only when C code asks for one. (Instances of subclasses of <span class="lit">str</span> are the exception: their text is kept in a separate block, reached through a pointer.) On a 64-bit build the header is 40 bytes for an ASCII string and 56 bytes otherwise.</p>
 <p>The flag and the width are not the same: width 1 covers every code point up to U+00FF, including é, while ASCII stops at U+007F. ASCII matters because ASCII text is already valid UTF-8, byte for byte. For an ASCII string the stored text <i>is</i> its UTF-8 encoding, so it never needs a separate UTF-8 copy (hence the smaller header), encoding it is a plain copy, and <span class="lit">str.isascii()</span> just reads the flag. The length and the final null serve different readers. Python uses the length: <span class="lit">len</span> is instant, and a string may contain null characters. The null is for C code, which marks the end of text with a null, so CPython can pass the text to C functions without copying it. Those functions stop at the first null, which is why Python refuses strings with embedded nulls in places such as file names (<a class="xref" href="#null-characters"></a>).</p>
 <pre class="ex"><code class="language-python">import sys
 sys.getsizeof(&quot;&quot;)              # e.g. 41 — the 40-byte header and the final null
@@ -1888,80 +1904,37 @@ f&quot;{&#x27;hi&#x27;:&gt;10}&quot;                  # &quot;        hi&quot; (
 f&quot;{&#x27;hi&#x27;:&lt;10}&quot;                  # &quot;hi        &quot; (left-aligned)
 f&quot;{&#x27;hi&#x27;:^10}&quot;                  # &quot;    hi    &quot; (centred)</code></pre>
 <h3 id="template-strings-t-strings-314">Template Strings (t-strings, 3.14+)</h3>
-<p>A t-string has the same syntax as an f-string, but it does not produce a <span class="lit">str</span>. It produces a <span class="lit">Template</span> object that keeps the literal text and the interpolated values apart. Code can then treat the values differently from the text, for example escaping them for HTML or passing them to a database as query parameters, before anything is joined into a string.</p>
-<pre class="ex" data-min-python="3.14"><code class="language-python">from string.templatelib import Template, Interpolation
-name = "Alice"
-t = t"Hello, {name}!"
-type(t)                        # &lt;class 'string.templatelib.Template'&gt;
-t.strings                      # ('Hello, ', '!') — the literal parts
-t.values                       # ('Alice',) — evaluated now, as in an f-string
-i = t.interpolations[0]        # one Interpolation per {...}
-i.value                        # 'Alice'
-i.expression                   # 'name' — the source text of the expression
-i.conversion, i.format_spec    # (None, '')</code></pre>
-<p>Conversions (<span class="lit">!r</span>, <span class="lit">!s</span>, <span class="lit">!a</span>) and format specs are <b>recorded, not applied</b>. The value stays as it was:</p>
-<pre class="ex" data-min-python="3.14"><code class="language-python">x = 3.14159
-i = t"{x!r:&gt;10.2f}".interpolations[0]
-i.value                        # 3.14159 — not converted or formatted
-i.conversion                   # 'r'
-i.format_spec                  # '&gt;10.2f'</code></pre>
-<p>A template is not converted to a string by itself; code that receives it decides how to combine the parts. Iterating over a template yields its literal parts (<span class="lit">str</span>, empty ones omitted) and its <span class="lit">Interpolation</span> objects, in order:</p>
-<pre class="ex" data-min-python="3.14"><code class="language-python">import html
-from string.templatelib import Template
-
-def render_html(template: Template) -&gt; str:
-    parts = []
-    for item in template:
-        if isinstance(item, str):
-            parts.append(item)                           # literal text: written by the programmer
-        else:
-            parts.append(html.escape(str(item.value)))   # value: may come from a user
-    return "".join(parts)
-
-evil = "&lt;script&gt;alert(1)&lt;/script&gt;"
-render_html(t"&lt;p&gt;{evil}&lt;/p&gt;")    # "&lt;p&gt;&amp;lt;script&amp;gt;alert(1)&amp;lt;/script&amp;gt;&lt;/p&gt;"</code></pre>
-<p>The same pattern turns a template into a parameterised SQL query, in which the values are passed to the database separately from the SQL text:</p>
+<p>A t-string has the syntax of an f-string but evaluates to a <span class="lit">string.templatelib.Template</span>, which keeps the literal parts and the interpolated values separate instead of joining them. Iterating over it yields the literal strings and <span class="lit">Interpolation</span> objects in order, and the code that receives it decides how to combine them. Here the values become SQL parameters rather than SQL text:</p>
 <pre class="ex" data-min-python="3.14"><code class="language-python">import sqlite3
-from string.templatelib import Template
+from string.templatelib import Template, Interpolation
 
 def sql(template: Template) -&gt; tuple[str, list]:
     query, params = [], []
     for item in template:
-        if isinstance(item, str):
-            query.append(item)
+        if isinstance(item, Interpolation):
+            query.append("?")              # a placeholder in the SQL text ...
+            params.append(item.value)      # ... and the value passed separately
         else:
-            query.append("?")              # placeholder in the text ...
-            params.append(item.value)      # ... value passed separately
+            query.append(item)
     return "".join(query), params
 
-user = "Robert'); DROP TABLE students;--"
-sql(t"SELECT * FROM students WHERE name = {user}")
-# ('SELECT * FROM students WHERE name = ?', ["Robert'); DROP TABLE students;--"])
+name = "Robert'); DROP TABLE students;--"
+query, params = sql(t"SELECT * FROM students WHERE name = {name}")
+query                          # "SELECT * FROM students WHERE name = ?"
+params                         # ["Robert'); DROP TABLE students;--"]
+
 db = sqlite3.connect(":memory:")
 db.execute("CREATE TABLE students (name TEXT)")
-db.execute(*sql(t"SELECT * FROM students WHERE name = {user}")).fetchall()   # []</code></pre>
-<p>Applying each conversion and format spec gives what the f-string would have produced. <span class="lit">convert()</span> applies a conversion:</p>
-<pre class="ex" data-min-python="3.14"><code class="language-python">from string.templatelib import Template, convert
-
-def render(template: Template) -&gt; str:
-    return "".join(
-        item if isinstance(item, str)
-        else format(convert(item.value, item.conversion), item.format_spec)
-        for item in template)
-
-name, x = "Alice", 3.14159
-render(t"{name!r:&gt;10} has {x:.2f}")   # "   'Alice' has 3.14"
-render(t"{name=}")                    # "name='Alice'" — = works as in f-strings</code></pre>
-<p><b>Differences from f-strings:</b></p>
+db.execute(query, params).fetchall()   # []</code></pre>
+<h4>Limitations</h4>
 <pre class="ex" data-min-python="3.14"><code class="language-python">name = "Alice"
 str(t"Hi {name}")              # "Template(strings=('Hi ', ''), ...)" — the repr, not "Hi Alice"
 t"Hi {name}" + "!"             # TypeError — a Template and a str do not combine
-t"Hi {name}" + t"!"            # OK — Template + Template is a Template
 bool(t"")                      # True — even an empty template is truthy
-rt"\d+{name}"                  # OK — raw t-string (also tr"...")</code></pre>
+i = t"{name!r:&gt;10}".interpolations[0]
+i.conversion, i.format_spec    # ("r", "&gt;10") — recorded, not applied</code></pre>
 <pre class="ex" data-check="skip"><code class="language-python">t"Hi {name}" "!"               # SyntaxError — no implicit concatenation with str literals
 ft"..."  bt"..."               # SyntaxError — t cannot combine with f, b or u</code></pre>
-<p>There is an older, unrelated <span class="lit">string.Template</span> class, which substitutes <span class="lit">$name</span> placeholders from a dict at a later time. A t-string, like an f-string, evaluates its expressions immediately, where it is written.</p>
 <h3 id="74-string-methods-selection">String Methods (Selection)</h3>
 <pre class="ex"><code class="language-python">s = &quot;Hello, World!&quot;
 
@@ -2037,7 +2010,7 @@ empty = []                     # or list()
 len(empty)                     # 0
 bool(empty)                    # False — so `if not lst:` tests for empty
 empty[0]                       # IndexError: list index out of range</code></pre>
-<p><b>Mutation:</b></p>
+<h4>Mutation</h4>
 <pre class="ex"><code class="language-python">lst = [&quot;c&quot;, &quot;a&quot;]
 lst.append(&quot;d&quot;)                # lst = [&quot;c&quot;, &quot;a&quot;, &quot;d&quot;]
 lst.extend([&quot;b&quot;, &quot;d&quot;, &quot;e&quot;])    # lst = [&quot;c&quot;, &quot;a&quot;, &quot;d&quot;, &quot;b&quot;, &quot;d&quot;, &quot;e&quot;]
@@ -2048,7 +2021,8 @@ lst.remove(&quot;d&quot;)                # lst = [&quot;x&quot;, &quot;a&quot;, 
 lst.sort()                     # in-place sort; lst = [&quot;a&quot;, &quot;b&quot;, &quot;d&quot;, &quot;x&quot;]
 lst.reverse()                  # in-place reverse; lst = [&quot;x&quot;, &quot;d&quot;, &quot;b&quot;, &quot;a&quot;]
 lst.clear()                    # lst = []</code></pre>
-<p><b>Cost of operations.</b> The language makes no promises, but every mainstream implementation, CPython included, stores a list as a resizable array of references, which gives these costs (for a list of <i>n</i> items):</p>
+<h4>Cost of operations</h4>
+<p>The language makes no promises, but every mainstream implementation, CPython included, stores a list as a resizable array of references, which gives these costs (for a list of <i>n</i> items):</p>
 <table class="grid">
 <tr><th>Operation</th><th>Time</th></tr>
 <tr><td><span class="lit">lst[i]</span>, <span class="lit">lst[i] = x</span>, <span class="lit">len(lst)</span></td><td>O(1)</td></tr>
@@ -2059,7 +2033,8 @@ lst.clear()                    # lst = []</code></pre>
 <tr><td><span class="lit">lst[a:b]</span>, <span class="lit">lst.copy()</span>, <span class="lit">lst.extend(other)</span></td><td>O(k), for the k items copied or added</td></tr>
 <tr><td><span class="lit">lst.sort()</span>, <span class="lit">sorted(lst)</span></td><td>O(n log n), and O(n) on data that is already sorted</td></tr>
 </table>
-<p><b>Sorting.</b> <span class="lit">lst.sort()</span> sorts in place and returns <span class="lit">None</span>; <span class="lit">sorted(iterable)</span> returns a new list. The default order is ascending, using <span class="lit">&lt;</span> between the items: numbers by value, strings by code point (so all capitals come before lowercase), tuples and lists item by item. Items that cannot be compared with <span class="lit">&lt;</span> raise <span class="lit">TypeError</span>. There is no comparator argument. Instead, <span class="lit">key=</span> takes a function that maps each item to the value to sort by, and <span class="lit">reverse=True</span> sorts descending. A two-argument comparator can still be used through <span class="lit">functools.cmp_to_key</span>. The sort is <b>stable</b>: items with equal keys keep their original order.</p>
+<h4>Sorting</h4>
+<p><span class="lit">lst.sort()</span> sorts in place and returns <span class="lit">None</span>; <span class="lit">sorted(iterable)</span> returns a new list. The default order is ascending, using <span class="lit">&lt;</span> between the items: numbers by value, strings by code point (so all capitals come before lowercase), tuples and lists item by item. Items that cannot be compared with <span class="lit">&lt;</span> raise <span class="lit">TypeError</span>. There is no comparator argument. Instead, <span class="lit">key=</span> takes a function that maps each item to the value to sort by, and <span class="lit">reverse=True</span> sorts descending. A two-argument comparator can still be used through <span class="lit">functools.cmp_to_key</span>. The sort is <b>stable</b>: items with equal keys keep their original order.</p>
 <pre class="ex"><code class="language-python">words = [&quot;banana&quot;, &quot;apple&quot;, &quot;Cherry&quot;]
 sorted(words)                  # [&quot;Cherry&quot;, &quot;apple&quot;, &quot;banana&quot;] — &quot;C&quot; &lt; &quot;a&quot; in code points
 sorted(words, key=str.lower)   # [&quot;apple&quot;, &quot;banana&quot;, &quot;Cherry&quot;] — ignoring case
@@ -2072,7 +2047,8 @@ from functools import cmp_to_key
 def compare(a, b):             # negative, zero or positive, as in C
     return (len(a) &gt; len(b)) - (len(a) &lt; len(b)) or (a &gt; b) - (a &lt; b)
 sorted(words, key=cmp_to_key(compare))   # [&quot;apple&quot;, &quot;Cherry&quot;, &quot;banana&quot;] — by length, then code point</code></pre>
-<p><b>Sorting text with accents.</b> Strings sort by code point, so how an accented letter is written matters (<a class="xref" href="#78-unicode-normalization"></a>). As one code point, é is U+00E9, which sorts after every unaccented letter, z included. Decomposed, it is a plain e followed by a combining accent, so it sorts among the e words. The same-looking word can therefore land in two different places. Normalise first so that equal-looking strings sort together; to sort é with e, as a dictionary does, sort by the text with its accents removed. (For the full rules of a particular language, use <span class="lit">locale.strxfrm</span> or the PyICU library.)</p>
+<h4>Sorting text with accents</h4>
+<p>Strings sort by code point, so how an accented letter is written matters (<a class="xref" href="#78-unicode-normalization"></a>). As one code point, é is U+00E9, which sorts after every unaccented letter, z included. Decomposed, it is a plain e followed by a combining accent, so it sorts among the e words. The same-looking word can therefore land in two different places. Normalise first so that equal-looking strings sort together; to sort é with e, as a dictionary does, sort by the text with its accents removed. (For the full rules of a particular language, use <span class="lit">locale.strxfrm</span> or the PyICU library.)</p>
 <pre class="ex"><code class="language-python">import unicodedata
 composed = &quot;\u00e9clair&quot;       # é as one code point
 decomposed = &quot;e\u0301clair&quot;    # e, then a combining acute accent
@@ -2087,7 +2063,8 @@ def unaccented(word):
     return &quot;&quot;.join(c for c in unicodedata.normalize(&quot;NFD&quot;, word)
                    if not unicodedata.combining(c))
 sorted([&quot;zebra&quot;, composed, &quot;egg&quot;, &quot;ecru&quot;], key=unaccented)   # [&quot;\u00e9clair&quot;, &quot;ecru&quot;, &quot;egg&quot;, &quot;zebra&quot;] — é with e</code></pre>
-<p><b>Comparing lists.</b> <span class="lit">==</span> is true when two lists have the same length and equal items in the same positions. Items are compared with their own <span class="lit">==</span>, so nested lists are compared all the way down; this is a deep comparison of values, not of identity. (Each pair of items is first checked with <span class="lit">is</span>, so an object always equals itself inside a list, even NaN.) <span class="lit">&lt;</span> compares lexicographically, like words in a dictionary. Lists have no hash: they can change, so they cannot be <span class="lit">dict</span> keys or <span class="lit">set</span> members (<a class="xref" href="#hashable"></a>).</p>
+<h4>Comparing lists</h4>
+<p><span class="lit">==</span> is true when two lists have the same length and equal items in the same positions. Items are compared with their own <span class="lit">==</span>, so nested lists are compared all the way down; this is a deep comparison of values, not of identity. (Each pair of items is first checked with <span class="lit">is</span>, so an object always equals itself inside a list, even NaN.) <span class="lit">&lt;</span> compares lexicographically, like words in a dictionary. Lists have no hash: they can change, so they cannot be <span class="lit">dict</span> keys or <span class="lit">set</span> members (<a class="xref" href="#hashable"></a>).</p>
 <pre class="ex"><code class="language-python">a, b = [1, [2, 3]], [1, [2, 3]]
 a == b                         # True — nested lists are compared too
 a is b                         # False — two different lists
@@ -2098,7 +2075,8 @@ nan = float(&quot;nan&quot;)
 [nan] == [nan]                 # True — the same object, though nan != nan
 hash([1, 2])                   # TypeError: unhashable type: &#x27;list&#x27;
 hash((1, 2)) == hash((1, 2))   # True — use a tuple when you need a hashable sequence</code></pre>
-<p><b>Copying</b> comes in three levels, which differ in how much is shared with the original:</p>
+<h4>Copying</h4>
+<p>Copying comes in three levels, which differ in how much is shared with the original:</p>
 <ol>
 <li><span class="lit">b = lst</span> copies nothing. <span class="lit">b</span> is a second name for the same list, so any change through either name shows in both.</li>
 <li><span class="lit">c = lst[:]</span> (or <span class="lit">lst.copy()</span>, or <span class="lit">list(lst)</span>) is a <b>shallow copy</b>: a new list holding the same items. Changing <span class="lit">c</span> itself (adding, removing, replacing items) does not affect <span class="lit">lst</span>, but an item that is itself mutable, such as an inner list, is shared.</li>
@@ -2135,7 +2113,8 @@ mixed[4].append(&quot;y&quot;)           # the list inside can still change
 mixed                          # (1, &quot;two&quot;, 3.0, None, [&quot;x&quot;, &quot;y&quot;])
 hash(mixed)                    # TypeError: unhashable type: &#x27;list&#x27;
 hash((1, &quot;two&quot;)) == hash((1, &quot;two&quot;))   # True — all items hashable</code></pre>
-<p><b>Named tuples:</b> a <span class="lit">tuple</span> whose positions also have names. <span class="lit">namedtuple(...)</span> builds and returns a new class, a subclass of <span class="lit">tuple</span>, so each instance can be read both by field name and by position.</p>
+<h4>Named tuples</h4>
+<p>a <span class="lit">tuple</span> whose positions also have names. <span class="lit">namedtuple(...)</span> builds and returns a new class, a subclass of <span class="lit">tuple</span>, so each instance can be read both by field name and by position.</p>
 <pre class="ex"><code class="language-python">from collections import namedtuple
 
 Point = namedtuple(&quot;Point&quot;, [&quot;x&quot;, &quot;y&quot;])   # a new class
@@ -2227,7 +2206,8 @@ d[&quot;c&quot;] = 3                     # insert or update
 del d[&quot;c&quot;]                     # remove
 &quot;a&quot; in d                       # True (checks keys)
 len(d)                         # 2</code></pre>
-<p><b>Views:</b> <span class="lit">keys()</span>, <span class="lit">values()</span> and <span class="lit">items()</span> do not return lists. They return <i>views</i>: live, read-only windows onto the <span class="lit">dict</span>. Nothing is copied, so they are cheap even for a huge <span class="lit">dict</span>, and they always reflect the <span class="lit">dict</span>&#x27;s current contents. A view supports <span class="lit">len</span>, <span class="lit">in</span> and iteration, but not indexing; call <span class="lit">list()</span> when you need a real list. Keys are unique, so a keys view also behaves like a set.</p>
+<h4>Views</h4>
+<p><span class="lit">keys()</span>, <span class="lit">values()</span> and <span class="lit">items()</span> do not return lists. They return <i>views</i>: live, read-only windows onto the <span class="lit">dict</span>. Nothing is copied, so they are cheap even for a huge <span class="lit">dict</span>, and they always reflect the <span class="lit">dict</span>&#x27;s current contents. A view supports <span class="lit">len</span>, <span class="lit">in</span> and iteration, but not indexing; call <span class="lit">list()</span> when you need a real list. Keys are unique, so a keys view also behaves like a set.</p>
 <pre class="ex"><code class="language-python">d = {&quot;a&quot;: 1, &quot;b&quot;: 2}
 d.keys()                       # dict_keys([&#x27;a&#x27;, &#x27;b&#x27;])
 d.values()                     # dict_values([1, 2])
@@ -2240,18 +2220,18 @@ ks                             # dict_keys([&#x27;a&#x27;, &#x27;b&#x27;, &#x27;
 ks[0]                          # TypeError — views cannot be indexed
 list(ks)                       # [&quot;a&quot;, &quot;b&quot;, &quot;c&quot;] — a real list, a snapshot
 ks &amp; {&quot;b&quot;, &quot;z&quot;}                # {&quot;b&quot;} — set operations on keys</code></pre>
-<p><b>Methods:</b></p>
+<h4>Methods</h4>
 <pre class="ex" data-setup="d = {&#x27;a&#x27;: 1, &#x27;b&#x27;: 2}"><code class="language-python">d.update({&quot;b&quot;: 20, &quot;c&quot;: 30})   # merge (overwrites existing keys)
 d | {&quot;x&quot;: 99}                  # merge (3.9+), returns new dict
 d |= {&quot;x&quot;: 99}                # merge in-place (3.9+)
 d.pop(&quot;a&quot;)                     # 1; removes key &quot;a&quot;
 d.setdefault(&quot;z&quot;, [])          # returns d[&quot;z&quot;], inserting [] if absent</code></pre>
-<p><b>defaultdict:</b></p>
+<h4>defaultdict</h4>
 <pre class="ex"><code class="language-python">from collections import defaultdict
 
 dd = defaultdict(list)
 dd[&quot;colors&quot;].append(&quot;red&quot;)    # auto-creates empty list</code></pre>
-<p><b>Counter:</b></p>
+<h4>Counter</h4>
 <pre class="ex"><code class="language-python">from collections import Counter
 
 c = Counter(&quot;abracadabra&quot;)     # Counter({&#x27;a&#x27;: 5, &#x27;b&#x27;: 2, &#x27;r&#x27;: 2, ...})
@@ -2341,13 +2321,15 @@ next(it)                       # 1
 next(it)                       # 2
 next(it)                       # 3
 next(it)                       # StopIteration</code></pre>
-<p><b>Forward only, and only once.</b> An iterator has nothing but <span class="lit">__next__</span>: it cannot go back, be reset, or peek ahead. Once it is exhausted it stays exhausted; to go round again, call <span class="lit">iter()</span> on the iterable again to get a fresh iterator. To go backwards, <span class="lit">reversed()</span> gives a new iterator that starts at the end.</p>
+<h4>Forward only, and only once</h4>
+<p>An iterator has nothing but <span class="lit">__next__</span>: it cannot go back, be reset, or peek ahead. Once it is exhausted it stays exhausted; to go round again, call <span class="lit">iter()</span> on the iterable again to get a fresh iterator. To go backwards, <span class="lit">reversed()</span> gives a new iterator that starts at the end.</p>
 <pre class="ex"><code class="language-python">it = iter([&quot;a&quot;, &quot;b&quot;, &quot;c&quot;])
 list(it)                       # [&quot;a&quot;, &quot;b&quot;, &quot;c&quot;]
 list(it)                       # [] — already used up
 it = iter([&quot;a&quot;, &quot;b&quot;, &quot;c&quot;])     # a fresh iterator starts again
 next(reversed([&quot;a&quot;, &quot;b&quot;, &quot;c&quot;]))  # &quot;c&quot; — reversed() starts from the end</code></pre>
-<p><b>Changing a collection while iterating over it.</b> A list iterator only remembers a position in the list, so it sees changes as they happen: items appended later are visited, and removing an item shifts the rest left, so the item after it is skipped. Dicts and sets notice when their size changes and raise <span class="lit">RuntimeError</span>. To change a collection in a loop, iterate over a copy (<span class="lit">lst[:]</span>, <span class="lit">list(d)</span>) or build a new one.</p>
+<h4>Changing a collection while iterating over it</h4>
+<p>A list iterator only remembers a position in the list, so it sees changes as they happen: items appended later are visited, and removing an item shifts the rest left, so the item after it is skipped. Dicts and sets notice when their size changes and raise <span class="lit">RuntimeError</span>. To change a collection in a loop, iterate over a copy (<span class="lit">lst[:]</span>, <span class="lit">list(d)</span>) or build a new one.</p>
 <pre class="ex"><code class="language-python">lst = [&quot;a&quot;, &quot;b&quot;, &quot;c&quot;]
 it = iter(lst)
 next(it)                       # &quot;a&quot;
@@ -2395,7 +2377,8 @@ sorted([&quot;b&quot;, &quot;c&quot;, &quot;a&quot;])        # [&quot;a&quot;, &
 sorted(&quot;bca&quot;)                  # [&quot;a&quot;, &quot;b&quot;, &quot;c&quot;] — from any iterable
 sorted([&quot;b&quot;, &quot;A&quot;, &quot;c&quot;], key=str.lower)  # [&quot;A&quot;, &quot;b&quot;, &quot;c&quot;] — sort by a key function
 sorted([&quot;b&quot;, &quot;A&quot;, &quot;c&quot;], reverse=True)   # [&quot;c&quot;, &quot;b&quot;, &quot;A&quot;] — descending</code></pre>
-<p><b>zip and strict.</b> <span class="lit">zip</span> pairs items up and stops, silently, when the shortest input runs out, so a missing item goes unnoticed. With <span class="lit">strict=True</span> (Python 3.10+) it raises <span class="lit">ValueError</span> instead when the inputs have different lengths. Because <span class="lit">zip</span> is lazy, the error comes when the pairs are consumed, at the point where the shorter input runs out. To pad the shorter inputs instead, use <span class="lit">itertools.zip_longest</span>.</p>
+<h4>zip and strict</h4>
+<p><span class="lit">zip</span> pairs items up and stops, silently, when the shortest input runs out, so a missing item goes unnoticed. With <span class="lit">strict=True</span> (Python 3.10+) it raises <span class="lit">ValueError</span> instead when the inputs have different lengths. Because <span class="lit">zip</span> is lazy, the error comes when the pairs are consumed, at the point where the shorter input runs out. To pad the shorter inputs instead, use <span class="lit">itertools.zip_longest</span>.</p>
 <pre class="ex"><code class="language-python">list(zip([1, 2, 3], [&quot;a&quot;, &quot;b&quot;]))  # [(1, &quot;a&quot;), (2, &quot;b&quot;)] — 3 is silently dropped
 list(zip([1, 2, 3], [&quot;a&quot;, &quot;b&quot;], strict=True))  # ValueError: zip() argument 2 is shorter than argument 1
 
@@ -2708,7 +2691,8 @@ lines                          # [&quot;line one\n&quot;, &quot;line two\n&quot;
 with open(&quot;file.txt&quot;, encoding=&quot;utf-8&quot;) as f:
     for line in f:             # one line at a time: memory-efficient
         print(line.rstrip(&quot;\n&quot;))</code></pre>
-<p><b>Line endings.</b> Files written on different systems end their lines differently: <span class="lit">\n</span> on Linux and macOS, <span class="lit">\r\n</span> on Windows, and <span class="lit">\r</span> on very old Macs. In text mode Python reads all three as <span class="lit">\n</span>, on every operating system, so <span class="lit">readline</span> and iteration behave the same everywhere. Writing reverses this: each <span class="lit">\n</span> you write becomes the platform&#x27;s ending, so <span class="lit">\r\n</span> on Windows. Pass <span class="lit">newline=""</span> to read endings exactly as they are (the <span class="lit">csv</span> module needs this), or <span class="lit">newline="\n"</span> or <span class="lit">"\r\n"</span> to choose what is written. Binary mode (<span class="lit">"rb"</span>) never translates anything.</p>
+<h4>Line endings</h4>
+<p>Files written on different systems end their lines differently: <span class="lit">\n</span> on Linux and macOS, <span class="lit">\r\n</span> on Windows, and <span class="lit">\r</span> on very old Macs. In text mode Python reads all three as <span class="lit">\n</span>, on every operating system, so <span class="lit">readline</span> and iteration behave the same everywhere. Writing reverses this: each <span class="lit">\n</span> you write becomes the platform&#x27;s ending, so <span class="lit">\r\n</span> on Windows. Pass <span class="lit">newline=""</span> to read endings exactly as they are (the <span class="lit">csv</span> module needs this), or <span class="lit">newline="\n"</span> or <span class="lit">"\r\n"</span> to choose what is written. Binary mode (<span class="lit">"rb"</span>) never translates anything.</p>
 <pre class="ex"><code class="language-python">from pathlib import Path
 Path(&quot;mixed.txt&quot;).write_bytes(b&quot;one\r\ntwo\rthree\n&quot;)   # three different endings
 
@@ -2723,7 +2707,8 @@ raw                            # [&quot;one\r\n&quot;, &quot;two\r&quot;, &quot;
 with open(&quot;out.txt&quot;, &quot;w&quot;, encoding=&quot;utf-8&quot;, newline=&quot;\r\n&quot;) as f:
     f.write(&quot;a\nb\n&quot;)
 Path(&quot;out.txt&quot;).read_bytes()   # b&quot;a\r\nb\r\n&quot; — what Windows writes by default</code></pre>
-<p><b>Encodings and the BOM.</b> Without <span class="lit">encoding=</span>, <span class="lit">open</span> uses the system&#x27;s locale encoding: UTF-8 on Linux and macOS, but often a legacy code page such as cp1252 on Windows (<a href="https://peps.python.org/pep-0686/">PEP 686</a> makes UTF-8 the default everywhere from Python 3.15). So always pass <span class="lit">encoding="utf-8"</span>. Some Windows programs start a UTF-8 file with a <b>byte order mark</b>, the bytes <span class="lit">EF BB BF</span>. The <span class="lit">"utf-8"</span> codec keeps it, as the character <span class="lit">\ufeff</span> at the start of the first line; <span class="lit">"utf-8-sig"</span> removes it if present, and reads files without one just as well. (<span class="lit">"utf-16"</span> uses its BOM to detect the byte order, and removes it.)</p>
+<h4>Encodings and the BOM</h4>
+<p>Without <span class="lit">encoding=</span>, <span class="lit">open</span> uses the system&#x27;s locale encoding: UTF-8 on Linux and macOS, but often a legacy code page such as cp1252 on Windows (<a href="https://peps.python.org/pep-0686/">PEP 686</a> makes UTF-8 the default everywhere from Python 3.15). So always pass <span class="lit">encoding="utf-8"</span>. Some Windows programs start a UTF-8 file with a <b>byte order mark</b>, the bytes <span class="lit">EF BB BF</span>. The <span class="lit">"utf-8"</span> codec keeps it, as the character <span class="lit">\ufeff</span> at the start of the first line; <span class="lit">"utf-8-sig"</span> removes it if present, and reads files without one just as well. (<span class="lit">"utf-16"</span> uses its BOM to detect the byte order, and removes it.)</p>
 <pre class="ex"><code class="language-python">from pathlib import Path
 Path(&quot;bom.txt&quot;).write_bytes(b&quot;\xef\xbb\xbfhello\n&quot;)   # UTF-8 with a BOM
 
@@ -3092,7 +3077,7 @@ def worker(name):
 t = threading.Thread(target=worker, args=(&quot;T1&quot;,))
 t.start()
 t.join()                       # wait for completion</code></pre>
-<p><b>Synchronisation:</b></p>
+<h4>Synchronisation</h4>
 <pre class="ex" data-setup="import threading"><code class="language-python">lock = threading.Lock()
 shared = {&quot;count&quot;: 0}
 
@@ -3188,7 +3173,8 @@ async def main():
 start = time.perf_counter()
 asyncio.run(main())            # [&quot;data from url1&quot;, &quot;data from url2&quot;] — run creates and runs the event loop
 time.perf_counter() - start &lt; 0.2  # True — the two 0.1 s waits overlapped</code></pre>
-<p><b>Mixing async and ordinary functions.</b> An async function can call ordinary functions as usual; they simply run to completion, holding up the loop while they do. The other way round is restricted: <span class="lit">await</span> is only allowed inside <span class="lit">async def</span>, so ordinary code starts async code with <span class="lit">asyncio.run()</span>, which cannot be used while a loop is already running.</p>
+<h4>Mixing async and ordinary functions</h4>
+<p>An async function can call ordinary functions as usual; they simply run to completion, holding up the loop while they do. The other way round is restricted: <span class="lit">await</span> is only allowed inside <span class="lit">async def</span>, so ordinary code starts async code with <span class="lit">asyncio.run()</span>, which cannot be used while a loop is already running.</p>
 <pre class="ex"><code class="language-python">import asyncio
 
 def double(x):                 # an ordinary function
@@ -3204,7 +3190,8 @@ async def nested():
 asyncio.run(nested())          # RuntimeError: asyncio.run() cannot be called from a running event loop
 
 exec(&quot;def f():\n    await work()&quot;)   # SyntaxError: &#x27;await&#x27; outside async function</code></pre>
-<p><b>Why I/O-bound?</b> Async speeds things up by overlapping <i>waiting</i>: while one task waits for the network or disk, the loop runs another. CPU-bound work does not wait, and with one thread there is nothing to overlap it with, so it gains nothing; worse, it blocks every other task until it finishes. For CPU-bound work inside async code, hand it to a process pool (<a class="xref" href="#203-multiprocessing"></a>) or an interpreter pool (<a class="xref" href="#subinterpreters-314"></a>) with <span class="lit">loop.run_in_executor</span>; for a blocking call that is not async-aware, <span class="lit">asyncio.to_thread</span> runs it in a thread so that the loop keeps going.</p>
+<h4>Why I/O-bound?</h4>
+<p>Async speeds things up by overlapping <i>waiting</i>: while one task waits for the network or disk, the loop runs another. CPU-bound work does not wait, and with one thread there is nothing to overlap it with, so it gains nothing; worse, it blocks every other task until it finishes. For CPU-bound work inside async code, hand it to a process pool (<a class="xref" href="#203-multiprocessing"></a>) or an interpreter pool (<a class="xref" href="#subinterpreters-314"></a>) with <span class="lit">loop.run_in_executor</span>; for a blocking call that is not async-aware, <span class="lit">asyncio.to_thread</span> runs it in a thread so that the loop keeps going.</p>
 <pre class="ex"><code class="language-python">import asyncio, time
 
 async def blocking():
@@ -3225,7 +3212,7 @@ async def offloaded():
     await asyncio.to_thread(time.sleep, 0.1)   # the blocking call runs in a thread
 
 asyncio.run(timed(offloaded))    # 0.1</code></pre>
-<p><b>Async iterators and generators:</b></p>
+<h4>Async iterators and generators</h4>
 <pre class="ex" data-setup="import asyncio"><code class="language-python">async def ticker(n):
     for i in range(n):
         await asyncio.sleep(0.5)
@@ -3233,7 +3220,7 @@ asyncio.run(timed(offloaded))    # 0.1</code></pre>
 
 async for val in ticker(5):
     print(val)</code></pre>
-<p><b>Async context managers:</b></p>
+<h4>Async context managers</h4>
 <pre class="ex"><code class="language-python">import asyncio
 
 log = []
@@ -3339,7 +3326,7 @@ async def main():
 asyncio.run(main())            # True
 log                            # ["cleaned up"]
 issubclass(asyncio.CancelledError, Exception)   # False — so except Exception does not catch it</code></pre>
-<p><b>How cancellation behaves:</b></p>
+<h4>How cancellation behaves</h4>
 <ul style="margin: 0.4rem 0; padding-left: 1.2rem;">
 <li><span class="lit">finally</span> blocks and <span class="lit">__aexit__</span> run during cancellation, as for any exception. A task that catches <span class="lit">CancelledError</span> and does not re-raise it is not cancelled: a timeout around it then does not raise <span class="lit">TimeoutError</span>, and a <span class="lit">TaskGroup</span> waits for it to finish.</li>
 <li>Cancellation arrives only at an <span class="lit">await</span>, so the code between two <span class="lit">await</span>s is never interrupted.</li>
@@ -3414,7 +3401,8 @@ if __name__ == "__main__":
 <tr><td><span class="lit">ProcessPoolExecutor</span></td><td>0.37 s</td><td>Parallel; includes starting 4 processes</td></tr>
 <tr><td><span class="lit">InterpreterPoolExecutor</span></td><td>0.28 s</td><td>Parallel; interpreters start faster than processes</td></tr>
 </table>
-<p><b>Passing data.</b> <span class="lit">prepare_main()</span> binds names in an interpreter's <span class="lit">__main__</span>. A queue from <span class="lit">create_queue()</span> carries values in both directions:</p>
+<h4>Passing data</h4>
+<p><span class="lit">prepare_main()</span> binds names in an interpreter's <span class="lit">__main__</span>. A queue from <span class="lit">create_queue()</span> carries values in both directions:</p>
 <pre class="ex" data-min-python="3.14"><code class="language-python">from concurrent import interpreters
 
 queue = interpreters.create_queue()
@@ -3426,7 +3414,7 @@ interpreters.is_shareable((1, "a"))        # True — passed without pickling
 interpreters.is_shareable([1, 2])          # False — pickled, so the receiver gets a copy
 interp.close()</code></pre>
 <p>Values of the <b>shareable</b> types are passed directly: <span class="lit">None</span>, <span class="lit">bool</span>, <span class="lit">int</span>, <span class="lit">float</span>, <span class="lit">str</span>, <span class="lit">bytes</span>, tuples of these, interpreter queues, and <span class="lit">memoryview</span>. A memoryview gives the receiver access to the same buffer, without copying. Any other value is pickled, so the receiver gets a copy rather than the original object, and an unpicklable value cannot be passed.</p>
-<p><b>Limitations:</b></p>
+<h4>Limitations</h4>
 <ul style="margin: 0.4rem 0; padding-left: 1.2rem;">
 <li>A C extension module loads in a subinterpreter only if it declares support for them; one that does not raises <span class="lit">ImportError</span> when imported in a subinterpreter. Many popular packages do not yet support them. NumPy, for example, does not.</li>
 <li>Every interpreter imports its own copy of each module it uses, which costs time and memory.</li>
@@ -3764,7 +3752,8 @@ with open(&quot;data.json&quot;, &quot;w&quot;, encoding=&quot;utf-8&quot;) as f
 with open(&quot;data.json&quot;, encoding=&quot;utf-8&quot;) as f:
     back = json.load(f)
 back[&quot;tags&quot;]                   # [&quot;a&quot;, &quot;b&quot;]</code></pre>
-<p><b>What the standard allows.</b> RFC 8259, the JSON standard, lets a document be any single value, not only an object or array, so a bare string or number is valid JSON. It says the names in an object <i>should</i> be unique but does not forbid duplicates, and leaves their meaning to the parser: Python keeps the last one, and <span class="lit">object_pairs_hook</span> lets you reject them. Python is also more lenient than the standard in one way: it writes and reads <span class="lit">NaN</span> and <span class="lit">Infinity</span>, which are not JSON, unless you pass <span class="lit">allow_nan=False</span>.</p>
+<h4>What the standard allows</h4>
+<p>RFC 8259, the JSON standard, lets a document be any single value, not only an object or array, so a bare string or number is valid JSON. It says the names in an object <i>should</i> be unique but does not forbid duplicates, and leaves their meaning to the parser: Python keeps the last one, and <span class="lit">object_pairs_hook</span> lets you reject them. Python is also more lenient than the standard in one way: it writes and reads <span class="lit">NaN</span> and <span class="lit">Infinity</span>, which are not JSON, unless you pass <span class="lit">allow_nan=False</span>.</p>
 <pre class="ex"><code class="language-python">import json
 json.loads(&#x27;&quot;just a string&quot;&#x27;)  # &quot;just a string&quot; — any value can be the whole document
 json.loads(&quot;42&quot;)               # 42
@@ -3781,7 +3770,8 @@ json.loads(&#x27;{&quot;a&quot;: 1, &quot;a&quot;: 2}&#x27;, object_pairs_hook=n
 json.dumps(float(&quot;nan&quot;))       # &quot;NaN&quot; — not valid JSON
 json.dumps(float(&quot;nan&quot;), allow_nan=False)  # ValueError: Out of range float values are not JSON compliant: nan
 json.loads(&quot;{&#x27;a&#x27;: 1}&quot;)         # JSONDecodeError — JSON strings need double quotes</code></pre>
-<p><b>What does not round-trip.</b> JSON object keys are always strings, so other keys are converted on the way out and stay strings on the way back; tuples become arrays, so they come back as lists. Non-ASCII text is escaped unless you pass <span class="lit">ensure_ascii=False</span>. Integers keep every digit (many other parsers read numbers as 64-bit floats and lose precision). Other types, such as dates, raise <span class="lit">TypeError</span> unless you give <span class="lit">default=</span> a function that converts them.</p>
+<h4>What does not round-trip</h4>
+<p>JSON object keys are always strings, so other keys are converted on the way out and stay strings on the way back; tuples become arrays, so they come back as lists. Non-ASCII text is escaped unless you pass <span class="lit">ensure_ascii=False</span>. Integers keep every digit (many other parsers read numbers as 64-bit floats and lose precision). Other types, such as dates, raise <span class="lit">TypeError</span> unless you give <span class="lit">default=</span> a function that converts them.</p>
 <pre class="ex"><code class="language-python">import json, datetime
 json.dumps({1: &quot;x&quot;})           # &#x27;{&quot;1&quot;: &quot;x&quot;}&#x27; — the key becomes a string...
 json.loads(json.dumps({1: &quot;x&quot;}))   # {&quot;1&quot;: &quot;x&quot;} — ...and stays one
@@ -3802,7 +3792,8 @@ re.split(r&quot;\s+&quot;, &quot;a  b   c&quot;)   # [&quot;a&quot;, &quot;b&quo
 re.sub(r&quot;\d+&quot;, &quot;X&quot;, &quot;a1 b2&quot;)   # &quot;aX bX&quot;
 re.sub(r&quot;\d+&quot;, lambda m: str(int(m.group()) * 2), &quot;a1 b22&quot;)  # &quot;a2 b44&quot; — computed replacements
 len(&quot;\b&quot;), len(r&quot;\b&quot;)          # (1, 2) — why patterns are raw strings</code></pre>
-<p><b>Groups and backreferences.</b> Parentheses capture a group, numbered from 1 by its opening bracket; <span class="lit">(?P&lt;name&gt;...)</span> also names it, and <span class="lit">(?:...)</span> groups without capturing. A <b>backreference</b> matches the same text a group matched earlier: <span class="lit">\1</span> in the pattern, <span class="lit">\1</span> or <span class="lit">\g&lt;name&gt;</span> in a replacement. With groups in the pattern, <span class="lit">findall</span> returns the groups instead of the whole match.</p>
+<h4>Groups and backreferences</h4>
+<p>Parentheses capture a group, numbered from 1 by its opening bracket; <span class="lit">(?P&lt;name&gt;...)</span> also names it, and <span class="lit">(?:...)</span> groups without capturing. A <b>backreference</b> matches the same text a group matched earlier: <span class="lit">\1</span> in the pattern, <span class="lit">\1</span> or <span class="lit">\g&lt;name&gt;</span> in a replacement. With groups in the pattern, <span class="lit">findall</span> returns the groups instead of the whole match.</p>
 <pre class="ex"><code class="language-python">import re
 m = re.search(r&quot;(\w+)@(\w+)\.(\w+)&quot;, &quot;mail user@example.com now&quot;)
 m.group(0)                     # &quot;user@example.com&quot; — the whole match
@@ -3820,7 +3811,8 @@ re.sub(r&quot;(\w+) (\w+)&quot;, r&quot;\2 \1&quot;, &quot;hello world&quot;)   
 re.sub(r&quot;(?P&lt;y&gt;\d{4})-(?P&lt;m&gt;\d{2})&quot;, r&quot;\g&lt;m&gt;/\g&lt;y&gt;&quot;, &quot;2026-12&quot;)   # &quot;12/2026&quot;
 re.findall(r&quot;(\w)(\d)&quot;, &quot;a1 b2&quot;)    # [(&quot;a&quot;, &quot;1&quot;), (&quot;b&quot;, &quot;2&quot;)] — groups, not matches
 re.findall(r&quot;(?:\w)(\d)&quot;, &quot;a1 b2&quot;)  # [&quot;1&quot;, &quot;2&quot;] — (?:...) does not capture</code></pre>
-<p><b>Greedy and lazy, lookaround, flags.</b> <span class="lit">*</span>, <span class="lit">+</span> and <span class="lit">?</span> are greedy, taking as much as they can; add <span class="lit">?</span> to make them lazy. Lookahead <span class="lit">(?=...)</span> and lookbehind <span class="lit">(?&lt;=...)</span> (and their negative forms <span class="lit">(?!...)</span>, <span class="lit">(?&lt;!...)</span>) test what is next to the match without including it.</p>
+<h4>Greedy and lazy, lookaround, flags</h4>
+<p><span class="lit">*</span>, <span class="lit">+</span> and <span class="lit">?</span> are greedy, taking as much as they can; add <span class="lit">?</span> to make them lazy. Lookahead <span class="lit">(?=...)</span> and lookbehind <span class="lit">(?&lt;=...)</span> (and their negative forms <span class="lit">(?!...)</span>, <span class="lit">(?&lt;!...)</span>) test what is next to the match without including it.</p>
 <pre class="ex"><code class="language-python">import re
 re.findall(r&quot;&lt;.+&gt;&quot;, &quot;&lt;a&gt;&lt;b&gt;&quot;)  # [&quot;&lt;a&gt;&lt;b&gt;&quot;] — greedy: as much as possible
 re.findall(r&quot;&lt;.+?&gt;&quot;, &quot;&lt;a&gt;&lt;b&gt;&quot;) # [&quot;&lt;a&gt;&quot;, &quot;&lt;b&gt;&quot;] — lazy: as little as possible
@@ -3831,8 +3823,10 @@ re.search(&quot;HELLO&quot;, &quot;hello&quot;, re.IGNORECASE).group()   # &quot
 re.escape(&quot;1+1=2?&quot;)            # &quot;1\\+1=2\\?&quot; — quote text to match it literally</code></pre>
 <h3 id="244-datetime">datetime</h3>
 <p><span class="lit">date</span> holds a year, month and day; <span class="lit">time</span> an hour, minute, second and microsecond; <span class="lit">datetime</span> both, plus an optional time zone (<span class="lit">tzinfo</span>); <span class="lit">timedelta</span> a duration, stored as days, seconds and microseconds. They are stored as those fields, not as a count of seconds, and all of them are immutable.</p>
-<p><b>Limits.</b> Years run from 1 to 9999, in the Gregorian calendar extended backwards (there is no year 0 and no BC). The finest unit is one <b>microsecond</b>; there are no nanoseconds (<span class="lit">time.time_ns()</span> gives an integer count of nanoseconds if you need them). Seconds run 0–59, so leap seconds cannot be represented. A <span class="lit">timedelta</span> can span about ±2.7 million years.</p>
-<p><b>Naive and aware.</b> A <span class="lit">datetime</span> without a <span class="lit">tzinfo</span> is <i>naive</i>: it does not say where in the world it is, and Python will not mix it with an <i>aware</i> one. <span class="lit">zoneinfo</span> supplies real time zones.</p>
+<h4>Limits</h4>
+<p>Years run from 1 to 9999, in the Gregorian calendar extended backwards (there is no year 0 and no BC). The finest unit is one <b>microsecond</b>; there are no nanoseconds (<span class="lit">time.time_ns()</span> gives an integer count of nanoseconds if you need them). Seconds run 0–59, so leap seconds cannot be represented. A <span class="lit">timedelta</span> can span about ±2.7 million years.</p>
+<h4>Naive and aware</h4>
+<p>A <span class="lit">datetime</span> without a <span class="lit">tzinfo</span> is <i>naive</i>: it does not say where in the world it is, and Python will not mix it with an <i>aware</i> one. <span class="lit">zoneinfo</span> supplies real time zones.</p>
 <pre class="ex"><code class="language-python">from datetime import date, datetime, timedelta, timezone
 date.min, date.max             # (datetime.date(1, 1, 1), datetime.date(9999, 12, 31))
 datetime.resolution            # datetime.timedelta(microseconds=1)
@@ -3854,8 +3848,10 @@ melbourne.isoformat()          # &quot;2026-12-16T10:30:00+11:00&quot; — summe
 melbourne.astimezone(timezone.utc).hour   # 23 — the previous day in UTC
 melbourne - datetime(2026, 12, 16)   # TypeError: can&#x27;t subtract offset-naive and offset-aware datetimes
 datetime.fromtimestamp(0, timezone.utc)   # datetime.datetime(1970, 1, 1, 0, 0, tzinfo=datetime.timezone.utc)</code></pre>
-<p><b>Daylight saving.</b> <span class="lit">zoneinfo</span> reads the IANA time zone database (from the operating system, or the <span class="lit">tzdata</span> package on Windows), which records for each zone every change of UTC offset, past and scheduled: when daylight saving starts and ends each year, and changes made by law. So <span class="lit">ZoneInfo("Australia/Melbourne")</span> knows that in 2026 the clocks go forward from 2:00 to 3:00 on 4 October (UTC+10 becomes UTC+11) and went back from 3:00 to 2:00 on 5 April.</p>
-<p><b>Keeping the rules current.</b> Python does not ship this data, so a new Python release is not needed when a country changes its rules. <span class="lit">zoneinfo</span> first looks for the operating system&#x27;s copy, in the directories listed in <span class="lit">zoneinfo.TZPATH</span>; the operating system keeps that up to date (on Linux it is the <span class="lit">tzdata</span> system package, updated with the other packages). If there is no system copy, as on Windows, it uses the <span class="lit">tzdata</span> package from PyPI, which you update like any other package. Zones already loaded are cached for the life of the process; <span class="lit">ZoneInfo.clear_cache()</span> makes it reload them.</p>
+<h4>Daylight saving</h4>
+<p><span class="lit">zoneinfo</span> reads the IANA time zone database (from the operating system, or the <span class="lit">tzdata</span> package on Windows), which records for each zone every change of UTC offset, past and scheduled: when daylight saving starts and ends each year, and changes made by law. So <span class="lit">ZoneInfo("Australia/Melbourne")</span> knows that in 2026 the clocks go forward from 2:00 to 3:00 on 4 October (UTC+10 becomes UTC+11) and went back from 3:00 to 2:00 on 5 April.</p>
+<h4>Keeping the rules current</h4>
+<p>Python does not ship this data, so a new Python release is not needed when a country changes its rules. <span class="lit">zoneinfo</span> first looks for the operating system&#x27;s copy, in the directories listed in <span class="lit">zoneinfo.TZPATH</span>; the operating system keeps that up to date (on Linux it is the <span class="lit">tzdata</span> system package, updated with the other packages). If there is no system copy, as on Windows, it uses the <span class="lit">tzdata</span> package from PyPI, which you update like any other package. Zones already loaded are cached for the life of the process; <span class="lit">ZoneInfo.clear_cache()</span> makes it reload them.</p>
 <pre class="ex"><code class="language-python">import zoneinfo
 zoneinfo.TZPATH[0]             # e.g. &quot;/usr/share/zoneinfo&quot; — where the system copy is looked for
 with open(&quot;/usr/share/zoneinfo/tzdata.zi&quot;) as f:   # Linux: the version is on the first line
@@ -3978,7 +3974,7 @@ def test_list():
     result = [1, 2, 3]
     assert len(result) == 3
     assert 2 in result</code></pre>
-<p><b>Expected exceptions:</b></p>
+<h4>Expected exceptions</h4>
 <pre class="ex"><code class="language-python">import pytest
 
 def test_raises():
@@ -4007,7 +4003,7 @@ def test_query(db):                # db fixture injected automatically
 ])
 def test_square(input, expected):
     assert input ** 2 == expected</code></pre>
-<p><b>Temporary files and directories:</b></p>
+<h4>Temporary files and directories</h4>
 <pre class="ex"><code class="language-python">def test_write_file(tmp_path):     # built-in fixture
     p = tmp_path / &quot;test.txt&quot;
     p.write_text(&quot;hello&quot;)
@@ -4024,7 +4020,7 @@ def test_known_bug():
 @pytest.mark.slow
 def test_big_computation():       # run with: pytest -m slow
     ...</code></pre>
-<p><b>Approximate comparisons:</b></p>
+<h4>Approximate comparisons</h4>
 <pre class="ex"><code class="language-python">def test_float():
     assert 0.1 + 0.2 == pytest.approx(0.3)</code></pre>
 <h2 id="profiling">Profiling</h2>
@@ -4085,7 +4081,7 @@ python -m cProfile -o prof.out script.py     # save the data for pstats</code></
        30    0.310    0.010    0.355    0.012 script.py:1(slow_sum)
         1    0.021    0.021    0.073    0.073 {built-in method builtins.sorted}
    200001    0.053    0.000    0.053    0.000 script.py:8(&lt;genexpr&gt;)</code></pre>
-<p><b>Reading the columns:</b></p>
+<h4>Reading the columns</h4>
 <ul style="margin: 0.4rem 0; padding-left: 1.2rem;">
 <li><span class="lit">ncalls</span> — number of calls. <span class="lit">3/1</span> means 3 calls in total, 1 of them not recursive.</li>
 <li><span class="lit">tottime</span> — time in the function itself, <b>excluding</b> the functions it calls. Sorting by it puts first the functions whose own code takes the time.</li>
@@ -4106,7 +4102,7 @@ stats = pstats.Stats(pr)
 stats.sort_stats(pstats.SortKey.TIME)     # by tottime; or CUMULATIVE, CALLS
 stats.print_stats(5)                      # top 5 rows
 stats.print_callers("slow_sum")           # who called it</code></pre>
-<p><b>Limitations:</b></p>
+<h4>Limitations</h4>
 <ul style="margin: 0.4rem 0; padding-left: 1.2rem;">
 <li>Tracing has a cost for every call, so code that makes many small calls runs much slower under <span class="lit">cProfile</span>, and its profile overstates the cost of those calls.</li>
 <li>Since 3.12, list, dict and set comprehensions are inlined into the function that contains them, so their time is counted in that function. Generator expressions still appear as separate <span class="lit">&lt;genexpr&gt;</span> rows.</li>
