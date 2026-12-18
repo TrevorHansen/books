@@ -39,7 +39,11 @@ excerpt to running:
                      version on; it is skipped (and counted) on older ones.
 
 Top-level ``await``/``async for``/``async with`` are allowed, as in the
-asyncio REPL.
+asyncio REPL. The statements under ``if __name__ == "__main__":`` are run and
+checked one at a time, like top-level ones. ``__file__`` is the excerpt's file,
+so processes started with spawn or forkserver (the Linux default from 3.14)
+re-import the excerpt as they would a script: one that starts processes
+without the ``__main__`` guard fails here as it does for a reader.
 
 Usage: check_python_excerpts.py [-v] [BOOK.html]
 """
@@ -135,6 +139,7 @@ def _main():
     path, setup = sys.argv[1], sys.argv[2]
     src = open(path, encoding="utf-8").read()
     g = globals()
+    g["__file__"] = path       # so spawn/forkserver children can re-import it
     exec(compile(setup, "<setup>", "exec"), g)
     tree = ast.parse(src)
     comments = {}
@@ -142,7 +147,14 @@ def _main():
         if tok.type == tokenize.COMMENT:
             comments[tok.start[0]] = tok.string
     nlines = src.count("\n") + 1
-    body = tree.body
+    def main_guard(node):
+        return (isinstance(node, ast.If) and not node.orelse
+                and ast.unparse(node.test) == "__name__ == '__main__'")
+
+    # __name__ is "__main__" here, so running the guarded statements as
+    # top-level ones changes nothing, and lets their comments be checked.
+    body = [n for node in tree.body
+            for n in (node.body if main_guard(node) else [node])]
     wrong = []
     checked = 0
     for i, node in enumerate(body):

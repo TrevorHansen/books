@@ -3142,31 +3142,31 @@ bool(sysconfig.get_config_var(&quot;Py_GIL_DISABLED&quot;))   # False — a norm
 <tr><td><b>Best for</b></td><td>I/O-bound work: network, files, waiting.</td><td>CPU-bound work: number crunching, parsing, compression.</td></tr>
 </table>
 <p>How a child process starts also matters. With <i>fork</i> (the default on Linux before Python 3.14) it begins as a copy of the parent. With <i>spawn</i> (the default on macOS and Windows) and <i>forkserver</i> (Linux from 3.14) it starts a fresh interpreter and imports your main module again. So a script that starts processes must put that code under <span class="lit">if __name__ == "__main__":</span>, or each child would try to start processes of its own.</p>
-<pre class="ex" data-setup="import multiprocessing; multiprocessing.set_start_method(&#x27;fork&#x27;, force=True)"><code class="language-python">import threading, multiprocessing
+<pre class="ex"><code class="language-python">import threading, multiprocessing
+from multiprocessing import Pool
 
 counter = {&quot;n&quot;: 0}
 def bump():
     counter[&quot;n&quot;] += 1
 
-t = threading.Thread(target=bump)
-t.start(); t.join()
-counter[&quot;n&quot;]                   # 1 — the thread changed our dict
-
-p = multiprocessing.Process(target=bump)
-p.start(); p.join()
-counter[&quot;n&quot;]                   # 1 — the child changed its own copy, not ours
-
-from multiprocessing import Pool
-
 def square(x):
     return x ** 2
 
-with Pool(4) as pool:          # four worker processes
-    results = pool.map(square, range(10))   # the work is spread across them
-results                        # [0, 1, 4, 9, 16, 25, 36, 49, 64, 81]
+if __name__ == &quot;__main__&quot;:     # needed: each child process imports this file again
+    t = threading.Thread(target=bump)
+    t.start(); t.join()
+    counter[&quot;n&quot;]               # 1 — the thread changed our dict
 
-with Pool(2) as pool:
-    pool.map(lambda x: x, [1]) # PicklingError — a lambda cannot be sent to another process</code></pre>
+    p = multiprocessing.Process(target=bump)
+    p.start(); p.join()
+    counter[&quot;n&quot;]               # 1 — the child changed its own copy, not ours
+
+    with Pool(4) as pool:      # four worker processes
+        results = pool.map(square, range(10))   # the work is spread across them
+    results                    # [0, 1, 4, 9, 16, 25, 36, 49, 64, 81]
+
+    with Pool(2) as pool:
+        pool.map(lambda x: x, [1])   # PicklingError — a lambda cannot be sent to another process</code></pre>
 <h3 id="204-async-await">async / await</h3>
 <p>Async code runs many tasks in <b>one thread</b>, taken in turns by an <b>event loop</b>. The difference from threads is where a switch can happen. The operating system can pause a thread anywhere, between any two operations, so threads need locks. An async task is paused only where it says <span class="lit">await</span>, so the code between two <span class="lit">await</span>s runs without interruption, and many races simply cannot happen. Tasks are also far cheaper than threads, so a program can have thousands of them. The cost is that every library call that waits must be async-aware, and a task that runs a long time without reaching an <span class="lit">await</span> holds up all the others.</p>
 <pre class="ex"><code class="language-python">import asyncio, time
