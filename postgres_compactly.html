@@ -1281,6 +1281,22 @@ LINE 1: SELECT count(*) FROM flag WHERE 1;
     days, microseconds — three independent fields). (There is also
     <span class="lit">timetz</span>, a time of day with a zone, which is
     rarely useful.)</p>
+    <p>Each is stored as fixed-width integers; no text and no zone name
+    is kept:</p>
+    <table class="grid">
+      <tr><th>Type</th><th>Bytes</th><th>Stored as</th><th>Range</th></tr>
+      <tr><td><span class="lit">date</span></td><td>4</td><td>days since 2000-01-01 (32-bit)</td><td>4714-11-24 BC … 5874897-12-31</td></tr>
+      <tr><td><span class="lit">time</span></td><td>8</td><td>microseconds since midnight (64-bit)</td><td>00:00:00 … 24:00:00</td></tr>
+      <tr><td><span class="lit">timestamp</span></td><td>8</td><td>microseconds since 2000-01-01 00:00 (64-bit)</td><td>4714-11-24 BC … 294276-12-31</td></tr>
+      <tr><td><span class="lit">timestamptz</span></td><td>8</td><td>the same, counted in UTC</td><td>the same</td></tr>
+      <tr><td><span class="lit">interval</span></td><td>16</td><td>months (32-bit), days (32-bit), microseconds (64-bit)</td><td>about ±178 million years</td></tr>
+    </table>
+    <p>The resolution of everything but <span class="lit">date</span> is one microsecond;
+    further digits are rounded. A <span class="lit">timestamptz</span> does not remember
+    the zone it was entered in: the input is converted to UTC and only that
+    instant is stored. Dates and timestamps also accept
+    <span class="lit">'infinity'</span> and <span class="lit">'-infinity'</span>, which sort after and
+    before every other value.</p>
     <p>Use ISO 8601 input (<span class="lit">YYYY-MM-DD</span>,
     <span class="lit">YYYY-MM-DD HH:MM:SS+ZZ</span>) for portability; locale-y
     formats like <span class="lit">'12/03/2025'</span> depend on
@@ -1315,13 +1331,27 @@ SELECT timestamp '2026-05-01 14:00:00'
 
 SELECT interval '1 month 2 days';     -- 1 mon 2 days
 SELECT date_trunc('month', now());    -- e.g. 2026-05-01 00:00:00+00  (start of current month)
-SELECT extract(isodow FROM now());    -- e.g. 5  (numeric; ISO day-of-week, Mon=1 … Sun=7)</code></pre>
+SELECT extract(isodow FROM now());    -- e.g. 5  (numeric; ISO day-of-week, Mon=1 … Sun=7)
+
+-- storage: fixed-width integers
+SELECT pg_column_size(date '2026-05-01'),
+       pg_column_size(timestamptz '2026-05-01 12:00+00'),
+       pg_column_size(interval '1 day');     -- 4, 8, 16
+SELECT date '2026-05-01' - date '2000-01-01';  -- 9617  (the number a date stores)
+SELECT timestamp '2026-05-01 12:00:00.1234567';  -- 2026-05-01 12:00:00.123457  (microseconds)
+
+-- range limits
+SELECT date '5874897-12-31';                 -- 5874897-12-31  (the last date)
+SELECT date '5874898-01-01';                 -- ERROR: date out of range
+SELECT timestamp '294277-01-01';             -- ERROR: timestamp out of range
+SELECT date '4714-11-24 BC';                 -- 4714-11-24 BC  (the first)
+SELECT timestamp 'infinity' &gt; '294276-12-31';  -- t</code></pre>
 <!-- pg17:begin -->
 <details class="pg17"><summary>Output</summary>
 <pre class="pg17-log">SELECT now();
               now              
 -------------------------------
- 2026-12-27 03:56:50.472591+00
+ 2026-12-27 05:48:18.939718+00
 (1 row)
 
 SELECT current_date;
@@ -1366,6 +1396,54 @@ SELECT extract(isodow FROM now());
  extract 
 ---------
        7
+(1 row)
+
+SELECT pg_column_size(date &#x27;2026-05-01&#x27;),
+       pg_column_size(timestamptz &#x27;2026-05-01 12:00+00&#x27;),
+       pg_column_size(interval &#x27;1 day&#x27;);
+ pg_column_size | pg_column_size | pg_column_size 
+----------------+----------------+----------------
+              4 |              8 |             16
+(1 row)
+
+SELECT date &#x27;2026-05-01&#x27; - date &#x27;2000-01-01&#x27;;
+ ?column? 
+----------
+     9617
+(1 row)
+
+SELECT timestamp &#x27;2026-05-01 12:00:00.1234567&#x27;;
+         timestamp          
+----------------------------
+ 2026-05-01 12:00:00.123457
+(1 row)
+
+SELECT date &#x27;5874897-12-31&#x27;;
+     date      
+---------------
+ 5874897-12-31
+(1 row)
+
+SELECT date &#x27;5874898-01-01&#x27;;
+ERROR:  date out of range: &quot;5874898-01-01&quot;
+LINE 1: SELECT date &#x27;5874898-01-01&#x27;;
+                    ^
+
+SELECT timestamp &#x27;294277-01-01&#x27;;
+ERROR:  timestamp out of range: &quot;294277-01-01&quot;
+LINE 1: SELECT timestamp &#x27;294277-01-01&#x27;;
+                         ^
+
+SELECT date &#x27;4714-11-24 BC&#x27;;
+     date      
+---------------
+ 4714-11-24 BC
+(1 row)
+
+SELECT timestamp &#x27;infinity&#x27; &gt; &#x27;294276-12-31&#x27;;
+ ?column? 
+----------
+ t
 (1 row)</pre>
 </details>
 <!-- pg17:end -->
