@@ -1270,15 +1270,17 @@ LINE 1: SELECT count(*) FROM flag WHERE 1;
 <h3>Date and time</h3>
 <div class="pair">
   <div class="text">
-    <p>Date/time types: <span class="lit">date</span> (no time),
-    <span class="lit">time</span> (no date),
-    <span class="lit">timestamp</span> (date+time, no zone), and
-    <span class="lit">timestamptz</span> (date+time with zone). The latter is
+    <p>There are four types for dates and times:
+    <span class="lit">date</span>, <span class="lit">time</span>,
+    <span class="lit">timestamp</span> (date+time, no zone) and
+    <span class="lit">timestamptz</span> (date+time, with zone). The last is
     almost always the right choice — it stores UTC internally and converts on
     input/output according to the session
     <span class="lit">TimeZone</span>.</p>
-    <p><span class="lit">interval</span> represents a span (months, days,
-    microseconds — three independent fields).</p>
+    <p>A fifth, <span class="lit">interval</span>, represents a span (months,
+    days, microseconds — three independent fields). (There is also
+    <span class="lit">timetz</span>, a time of day with a zone, which is
+    rarely useful.)</p>
     <p>Use ISO 8601 input (<span class="lit">YYYY-MM-DD</span>,
     <span class="lit">YYYY-MM-DD HH:MM:SS+ZZ</span>) for portability; locale-y
     formats like <span class="lit">'12/03/2025'</span> depend on
