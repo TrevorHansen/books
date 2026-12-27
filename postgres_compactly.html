@@ -628,6 +628,13 @@ document.addEventListener('DOMContentLoaded', () => {
     </ul>
     <p>This document targets <b>PostgreSQL 17</b>; everything described
     here applies to that release.</p>
+    <p>The examples are written for <b><span class="lit">psql</span></b>,
+    the command-line client that ships with PostgreSQL. It connects to a
+    server, sends each SQL statement you type (ending with
+    <span class="lit">;</span>) and prints the result as a table. Lines
+    starting with a backslash are <b>meta-commands</b>, handled by
+    <span class="lit">psql</span> itself and never sent to the server
+    (<a class="xref" href="#psql"></a>).</p>
   </div>
   <div class="pg17-group">
   <!-- pg17:wrap -->
@@ -659,7 +666,10 @@ SELECT current_database(),
 <!-- pg17:end -->
 </div>
 <!-- pg17:/wrap -->
-  <pre class="ex" data-check="skip"><code class="language-sql">-- in psql, useful meta-commands:
+  <pre class="ex" data-check="skip"><code class="language-sql">-- shell: connect to a database
+$ psql -h localhost -U postgres -d mydb
+
+-- inside psql, useful meta-commands:
 \l         -- list databases
 \c mydb    -- connect to a database
 \dt        -- list tables in current schema
@@ -667,7 +677,8 @@ SELECT current_database(),
 \df        -- list functions
 \sf name   -- show a function's source
 \?         -- help on \-commands
-\h SELECT  -- help on a SQL statement</code></pre>
+\h SELECT  -- help on a SQL statement
+\q         -- quit</code></pre>
   </div>
 </div>
 
