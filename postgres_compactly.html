@@ -684,7 +684,7 @@ SELECT current_database(),
     fractional result. Floating types are inexact and subject to round-off.</p>
     <p><b>Serial</b> types (<span class="lit">smallserial</span>,
     <span class="lit">serial</span>, <span class="lit">bigserial</span>) are
-    convenience pseudo-types — auto-increment columns backed by a sequence;
+    old convenience pseudo-types — auto-increment columns backed by a sequence;
     prefer <span class="lit">GENERATED … AS IDENTITY</span> in new code
     (<a class="xref" href="#identity-and-generated-columns"></a>).</p>
     <table class="grid">
@@ -1159,11 +1159,14 @@ SELECT normalize(&#x27;cafe&#x27; || U&amp;&#x27;\0301&#x27;, NFC) = &#x27;café
     <span class="lit">true</span>, <span class="lit">false AND NULL</span> is
     <span class="lit">false</span>, but
     <span class="lit">true AND NULL</span> is <span class="lit">NULL</span>.</p>
-    <p>Recognised input literals include
+    <p>Recognised input literals for true are
     <span class="lit">'t'</span>, <span class="lit">'true'</span>,
     <span class="lit">'y'</span>, <span class="lit">'yes'</span>,
-    <span class="lit">'on'</span>, <span class="lit">'1'</span> and their
-    negations.</p>
+    <span class="lit">'on'</span> and <span class="lit">'1'</span>; for false,
+    <span class="lit">'f'</span>, <span class="lit">'false'</span>,
+    <span class="lit">'n'</span>, <span class="lit">'no'</span>,
+    <span class="lit">'off'</span> and <span class="lit">'0'</span>. Case
+    does not matter.</p>
   </div>
   <!-- pg17:wrap -->
 <div class="pg17-host">
