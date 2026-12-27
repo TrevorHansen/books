@@ -1135,13 +1135,18 @@ def increment():
     global count               # refers to module-level count
     count += 1
 
+increment()
+print(count)                   # 1
+
 def outer():
     x = 10
     def inner():
         nonlocal x             # refers to enclosing function&#x27;s x
         x += 1
     inner()
-    print(x)                   # 11</code></pre>
+    print(x)                   # 11
+
+outer()</code></pre>
 <p>Without <span class="lit">global</span> or <span class="lit">nonlocal</span>, assignment in a function creates a <b>new local</b> variable.</p>
 <h3 id="25-deletion">Deletion</h3>
 <pre class="ex"><code class="language-python">x = 42
