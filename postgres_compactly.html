@@ -131,6 +131,74 @@ document.addEventListener('DOMContentLoaded', () => {
     sup.appendChild(tip);
   });
 });
+
+// Each section can be hidden with the arrow beside its heading.
+// The choice is remembered in this browser.
+document.addEventListener('DOMContentLoaded', () => {
+  const KEY = 'postgres-compactly-hidden';
+  let hidden;
+  try { hidden = new Set(JSON.parse(localStorage.getItem(KEY) || '[]')); }
+  catch (e) { hidden = new Set(); }
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify([...hidden])); } catch (e) {} };
+  const sections = [];
+  const collapsible = (h, stops) => {
+    const body = document.createElement('div');
+    body.className = h.tagName === 'H2' ? 'sec-body' : 'sub-body';
+    let n = h.nextSibling;
+    while (n && !(n.nodeType === 1 && (stops.includes(n.tagName) || n.id === 'footnotes'))) {
+      const next = n.nextSibling;
+      body.appendChild(n);
+      n = next;
+    }
+    h.after(body);
+    h.classList.add('foldable');
+    const btn = document.createElement('button');
+    btn.className = 'sec-toggle';
+    btn.type = 'button';
+    h.prepend(btn);
+    const set = hide => {
+      h.classList.toggle('collapsed', hide);
+      body.hidden = hide;
+      btn.setAttribute('aria-expanded', String(!hide));
+      btn.title = hide ? 'Show this section' : 'Hide this section';
+      if (h.id) { hide ? hidden.add(h.id) : hidden.delete(h.id); }
+    };
+    btn.addEventListener('click', () => { set(!body.hidden); save(); });
+    set(hidden.has(h.id));
+    sections.push({ h, body, set });
+  };
+  document.querySelectorAll('h2').forEach(h => {
+    if (!h.closest('#footnotes')) collapsible(h, ['H2', 'FOOTER']);
+  });
+  // Show all / hide all, beside the contents heading.
+  const contents = document.querySelector('h2.no-count');
+  if (contents) {
+    const bar = document.createElement('span');
+    bar.className = 'sec-all';
+    for (const [label, hide] of [['show all', false], ['hide all', true]]) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = label;
+      b.addEventListener('click', () => {
+        sections.forEach(s => { if (s.h !== contents) s.set(hide); });
+        save();
+      });
+      bar.appendChild(b);
+    }
+    contents.appendChild(bar);
+  }
+  // Following a link into a hidden section shows it.
+  const reveal = () => {
+    const id = decodeURIComponent(location.hash.slice(1));
+    const t = id && document.getElementById(id);
+    if (!t) return;
+    const open = sections.filter(s => (s.h === t || s.body.contains(t)) && s.body.hidden);
+    open.forEach(s => s.set(false));
+    if (open.length) { save(); t.scrollIntoView(); }
+  };
+  window.addEventListener('hashchange', reveal);
+  reveal();
+});
 </script>
 <style>
   :root {
@@ -249,6 +317,41 @@ document.addEventListener('DOMContentLoaded', () => {
     line-height: 1.45;
     margin: 0;
   }
+  h2.foldable, h3.foldable { position: relative; }
+  .sec-toggle {
+    position: absolute;
+    left: -1.7rem;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 1.4rem;
+    height: 1.4rem;
+    padding: 0;
+    border: none;
+    border-radius: 4px;
+    background: none;
+    color: #8a7a62;
+    cursor: pointer;
+    font-size: 0.95rem;
+    line-height: 1.4rem;
+  }
+  h3 .sec-toggle { font-size: 0.8rem; }
+  .sec-toggle::before { content: "\25BE"; }
+  .collapsed .sec-toggle::before { content: "\25B8"; }
+  .sec-toggle:hover { color: var(--accent); background: #ece4d4; }
+  h2.collapsed, h3.collapsed { color: #8f8473; }
+  .sec-all { float: right; font-weight: 400; }
+  .sec-all button {
+    border: 1px solid var(--rule);
+    background: none;
+    border-radius: 4px;
+    color: #6a6258;
+    font: inherit;
+    font-size: 0.75rem;
+    margin-left: 0.4rem;
+    padding: 0.1rem 0.5rem;
+    cursor: pointer;
+  }
+  .sec-all button:hover { color: var(--accent); border-color: var(--accent); }
   pre.ex + pre.ex, .pg17-host + pre.ex, pre.ex + .pg17-host { margin-top: 0.6rem; }
   pre.ex code.hljs { padding: 0; background: transparent; font-size: inherit; }
   pre.diagram {
