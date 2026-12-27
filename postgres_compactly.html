@@ -1270,23 +1270,32 @@ LINE 1: SELECT count(*) FROM flag WHERE 1;
 <h3>Date and time</h3>
 <div class="pair">
   <div class="text">
-    <p>There are four types for dates and times:
+    <p>There are six date/time types:
     <span class="lit">date</span>, <span class="lit">time</span>,
-    <span class="lit">timestamp</span> (date+time, no zone) and
-    <span class="lit">timestamptz</span> (date+time, with zone). The last is
+    <span class="lit">timetz</span> (time with a UTC offset),
+    <span class="lit">timestamp</span> (date+time, no zone),
+    <span class="lit">timestamptz</span> (date+time, with zone) and
+    <span class="lit">interval</span> (a span of time). For a moment in
+    time, <span class="lit">timestamptz</span> is
     almost always the right choice — it stores UTC internally and converts on
     input/output according to the session
     <span class="lit">TimeZone</span>.</p>
-    <p>A fifth, <span class="lit">interval</span>, represents a span (months,
-    days, microseconds — three independent fields). (There is also
-    <span class="lit">timetz</span>, a time of day with a zone, which is
-    rarely useful.)</p>
+    <p><span class="lit">interval</span> represents a span (months,
+    days, microseconds — three independent fields).</p>
+    <p><span class="lit">timetz</span> keeps a numeric offset such as
+    <span class="lit">+10</span>, not a zone name: without a date, a zone
+    name cannot be turned into an offset, since daylight saving changes it
+    through the year. For a local time that should follow daylight saving
+    (opens at 09:00 in Melbourne), store a <span class="lit">time</span>
+    and the zone name in a <span class="lit">text</span> column, and combine
+    them with a date when an instant is needed.</p>
     <p>Each is stored as fixed-width integers; no text and no zone name
     is kept:</p>
     <table class="grid">
       <tr><th>Type</th><th>Bytes</th><th>Stored as</th><th>Range</th></tr>
       <tr><td><span class="lit">date</span></td><td>4</td><td>days since 2000-01-01 (32-bit)</td><td>4714-11-24 BC … 5874897-12-31</td></tr>
       <tr><td><span class="lit">time</span></td><td>8</td><td>microseconds since midnight (64-bit)</td><td>00:00:00 … 24:00:00</td></tr>
+      <tr><td><span class="lit">timetz</span></td><td>12</td><td>the same, plus the offset in seconds (32-bit)</td><td>the same; offset within ±15:59</td></tr>
       <tr><td><span class="lit">timestamp</span></td><td>8</td><td>microseconds since 2000-01-01 00:00 (64-bit)</td><td>4714-11-24 BC … 294276-12-31</td></tr>
       <tr><td><span class="lit">timestamptz</span></td><td>8</td><td>the same, counted in UTC</td><td>the same</td></tr>
       <tr><td><span class="lit">interval</span></td><td>16</td><td>months (32-bit), days (32-bit), microseconds (64-bit)</td><td>about ±178 million years</td></tr>
@@ -1345,13 +1354,21 @@ SELECT date '5874897-12-31';                 -- 5874897-12-31  (the last date)
 SELECT date '5874898-01-01';                 -- ERROR: date out of range
 SELECT timestamp '294277-01-01';             -- ERROR: timestamp out of range
 SELECT date '4714-11-24 BC';                 -- 4714-11-24 BC  (the first)
-SELECT timestamp 'infinity' &gt; '294276-12-31';  -- t</code></pre>
+SELECT timestamp 'infinity' &gt; '294276-12-31';  -- t
+
+-- timetz takes an offset, not a zone name:
+SELECT timetz '09:00+10';                    -- 09:00:00+10
+SELECT timetz '09:00 Australia/Melbourne';   -- ERROR: invalid input syntax for type time with time zone
+-- a local time that follows daylight saving: time + zone name + a date
+SELECT (date '2026-01-15' + time '09:00') AT TIME ZONE 'Australia/Melbourne' AT TIME ZONE 'UTC',
+       (date '2026-07-15' + time '09:00') AT TIME ZONE 'Australia/Melbourne' AT TIME ZONE 'UTC';
+                                             -- 2026-01-14 22:00:00, 2026-07-14 23:00:00</code></pre>
 <!-- pg17:begin -->
 <details class="pg17"><summary>Output</summary>
 <pre class="pg17-log">SELECT now();
               now              
 -------------------------------
- 2026-12-27 05:48:18.939718+00
+ 2026-12-27 05:52:13.876779+00
 (1 row)
 
 SELECT current_date;
@@ -1444,6 +1461,24 @@ SELECT timestamp &#x27;infinity&#x27; &gt; &#x27;294276-12-31&#x27;;
  ?column? 
 ----------
  t
+(1 row)
+
+SELECT timetz &#x27;09:00+10&#x27;;
+   timetz    
+-------------
+ 09:00:00+10
+(1 row)
+
+SELECT timetz &#x27;09:00 Australia/Melbourne&#x27;;
+ERROR:  invalid input syntax for type time with time zone: &quot;09:00 Australia/Melbourne&quot;
+LINE 1: SELECT timetz &#x27;09:00 Australia/Melbourne&#x27;;
+                      ^
+
+SELECT (date &#x27;2026-01-15&#x27; + time &#x27;09:00&#x27;) AT TIME ZONE &#x27;Australia/Melbourne&#x27; AT TIME ZONE &#x27;UTC&#x27;,
+       (date &#x27;2026-07-15&#x27; + time &#x27;09:00&#x27;) AT TIME ZONE &#x27;Australia/Melbourne&#x27; AT TIME ZONE &#x27;UTC&#x27;;
+      timezone       |      timezone       
+---------------------+---------------------
+ 2026-01-14 22:00:00 | 2026-07-14 23:00:00
 (1 row)</pre>
 </details>
 <!-- pg17:end -->
