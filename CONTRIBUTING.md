@@ -59,6 +59,12 @@ runnable SQL, `data-check="skip"`. The book targets PostgreSQL 17 throughout,
 so do not add notes such as "since version 15"; write "Postgres" in prose,
 not "PG".
 
+Footnotes are numbered when the page loads, in the order their markers
+appear, so the number typed in a new marker
+(`<sup class="fnref"><a href="#fn-x">1</a></sup>`) and in its body
+(`<p class="footnote" id="fn-x"><sup>1</sup>…`, in the Notes section at the
+end) is only a placeholder.
+
 ### Both books
 
 Use British spelling in prose and comments (but keep the language's own names, such as `normalize`, as they are). Keep examples short and in the book's existing style: code on the left of the
