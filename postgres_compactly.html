@@ -1314,9 +1314,11 @@ LINE 1: SELECT count(*) FROM flag WHERE 1;
     <p>The resolution of everything but <span class="lit">date</span> is one microsecond;
     further digits are rounded. A <span class="lit">timestamptz</span> does not remember
     the zone it was entered in: the input is converted to UTC and only that
-    instant is stored. Dates and timestamps also accept
+    instant is stored. Dates, timestamps and intervals also accept
     <span class="lit">'infinity'</span> and <span class="lit">'-infinity'</span>, which sort after and
-    before every other value.</p>
+    before every other value. They are stored as the largest and smallest
+    values of the underlying integer, which is why the ordinary range
+    stops short of them.</p>
     <p>How an ambiguous date is read, and how dates are printed, depends on
     the <span class="lit">DateStyle</span><sup class="fnref"><a href="#fn-datestyle">5</a></sup>
     setting; the example shows it.</p>
