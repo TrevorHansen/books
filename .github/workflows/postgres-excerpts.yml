@@ -1,0 +1,20 @@
+name: Postgres excerpts
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  excerpts:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # The book targets PostgreSQL 17. psql runs inside the same container,
+      # so the client always matches the server.
+      - name: Start PostgreSQL 17
+        run: |
+          docker run -d --name pgbook -e POSTGRES_PASSWORD=postgres postgres:17 \
+            -c shared_preload_libraries=pg_stat_statements
+          until docker exec pgbook pg_isready -q -h 127.0.0.1 -U postgres; do sleep 1; done
+      - run: python3 tests/check_postgres_excerpts.py --docker pgbook -v
