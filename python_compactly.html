@@ -1122,10 +1122,12 @@ def outer():
     x = &quot;enclosing&quot;
     def inner():
         x = &quot;local&quot;
-        print(x)               # &quot;local&quot;
+        print(x)               # local
     inner()
+    print(x)                   # enclosing
 
-outer()</code></pre>
+outer()
+print(x)                       # global</code></pre>
 <h3 id="24-global-and-nonlocal">global and nonlocal</h3>
 <pre class="ex"><code class="language-python">count = 0
 
