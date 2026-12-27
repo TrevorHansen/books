@@ -620,11 +620,11 @@ document.addEventListener('DOMContentLoaded', () => {
     mostly says "Postgres."</p>
     <p>Defining properties:</p>
     <ul style="margin: 0.4rem 0; padding-left: 1.2rem;">
-      <li><b>ACID transactions</b> with serializable isolation; <b>MVCC</b> so readers never block writers.</li>
+      <li><b>ACID transactions</b> with serializable isolation; <b>MVCC</b> (multi-version concurrency control: an update writes a new version of the row instead of overwriting it, so each transaction reads from a consistent snapshot; <a class="xref" href="#what-vacuum-does"></a>), so readers never block writers.</li>
       <li>Implements most of <b>SQL:2023</b> (window functions, CTEs and SQL/JSON included), plus large extensions of its own (<span class="lit">jsonb</span>, ranges, full-text search, rich array support).</li>
       <li><b>Extensible</b>: user-defined types, operators, aggregate &amp; window functions, index access methods, and procedural languages (PL/pgSQL, PL/Python, PL/Perl, PL/v8, …).</li>
       <li>Mature ecosystem: streaming replication, logical replication, foreign data wrappers, hot backup, point-in-time recovery.</li>
-      <li>One <b>major release</b> per year (e.g. 16, 17, 18); each major branch is supported for five years.</li>
+      <li>One <b>major release</b> per year, usually in the autumn: 16 in September 2023, 17 in September 2024, 18 in September 2025, 19 in November 2026. Each major branch is supported for five years.</li>
     </ul>
     <p>This document targets <b>PostgreSQL 17</b>; everything described
     here applies to that release.</p>
@@ -679,7 +679,7 @@ SELECT current_database(),
     <p>PostgreSQL provides exact integers, exact arbitrary-precision decimals,
     and IEEE-754 floating point. <span class="lit">numeric(p,s)</span> is exact
     with <i>p</i> total digits and <i>s</i> after the point; unconstrained
-    <span class="lit">numeric</span> accepts up to 131 072 digits before and 16 383 after the decimal point.</p>
+    <span class="lit">numeric</span> accepts up to 131,072 digits before and 16,383 after the decimal point.</p>
     <p>Division of two integers is integer division; mix in a numeric to get a
     fractional result. Floating types are inexact and subject to round-off.</p>
     <p><b>Serial</b> types (<span class="lit">smallserial</span>,
@@ -689,10 +689,10 @@ SELECT current_database(),
     (<a class="xref" href="#identity-and-generated-columns"></a>).</p>
     <table class="grid">
       <tr><th>Type</th><th>Aliases</th><th>Bytes</th><th>Range / precision</th></tr>
-      <tr><td><span class="lit">smallint</span></td><td><span class="lit">int2</span></td><td>2</td><td>−32 768 … 32 767</td></tr>
+      <tr><td><span class="lit">smallint</span></td><td><span class="lit">int2</span></td><td>2</td><td>−32,768 … 32,767</td></tr>
       <tr><td><span class="lit">integer</span></td><td><span class="lit">int</span>, <span class="lit">int4</span></td><td>4</td><td>−2.1 × 10⁹ … 2.1 × 10⁹</td></tr>
       <tr><td><span class="lit">bigint</span></td><td><span class="lit">int8</span></td><td>8</td><td>±9.2 × 10¹⁸</td></tr>
-      <tr><td><span class="lit">numeric(p,s)</span></td><td><span class="lit">decimal</span></td><td>var</td><td>up to 131 072 digits before, 16 383 after the point (a declared <i>p</i> is at most 1000)</td></tr>
+      <tr><td><span class="lit">numeric(p,s)</span></td><td><span class="lit">decimal</span></td><td>var</td><td>up to 131,072 digits before, 16,383 after the point (a declared <i>p</i> is at most 1000)</td></tr>
       <tr><td><span class="lit">real</span></td><td><span class="lit">float4</span>, <span class="lit">float(<i>p</i>)</span> for <i>p</i>≤24</td><td>4</td><td>≈ 6 decimal digits</td></tr>
       <tr><td><span class="lit">double precision</span></td><td><span class="lit">float8</span>, <span class="lit">float</span>, <span class="lit">float(<i>p</i>)</span> for <i>p</i>≥25</td><td>8</td><td>≈ 15 decimal digits</td></tr>
     </table>
@@ -1889,8 +1889,9 @@ ALTER TYPE</pre>
     <span class="lit">gen_random_uuid()</span> returns a <b>v4</b> UUID
     (122 random bits + 6 bits encoding the version / variant) — the
     unguessable, no-coordination kind. <b>v7</b> UUIDs (timestamp +
-    randomness; sortable, better as a primary key) are coming in
-    PostgreSQL 18; for 17 build them with an extension.</p>
+    randomness; sortable, better as a primary key) have a built-in
+    generator, <span class="lit">uuidv7()</span>, only from PostgreSQL 18;
+    on 17 they need an extension.</p>
     <p><span class="lit">bytea</span> is a raw byte string; the
     <span class="lit">'\x…'</span> hex form is the recommended I/O.</p>
     <p>Network types: <span class="lit">inet</span> (host, optional mask),
@@ -6446,7 +6447,8 @@ SELECT lp, lp_off, lp_len
       non-zero <span class="lit">xmax</span> alone does not mean the row is dead). An <span class="lit">UPDATE</span> doesn't overwrite the
       row in place; it writes a new tuple and sets
       <span class="lit">xmax</span> on the old one. VACUUM frees the dead
-      version once no transaction can still see it.</li>
+      version once no transaction can still see it. This versioning is
+      MVCC (<a class="xref" href="#what-vacuum-does"></a>).</li>
       <li><span class="lit">t_ctid</span> — points to the next version of
       this row (the update chain; for HOT updates the whole chain stays on one page). Equals the tuple's own ctid for
       live, never-updated rows.</li>
@@ -9848,7 +9850,7 @@ ANALYZE</pre>
 <h3>What VACUUM does</h3>
 <div class="pair">
   <div class="text">
-    <p>Concurrent transactions in PostgreSQL see consistent snapshots
+    <p>Concurrent transactions in Postgres see consistent snapshots
     through <b>MVCC</b> (multi-version concurrency control). Every row
     version carries an <span class="lit">xmin</span> (id of the creating
     transaction) and an <span class="lit">xmax</span> (id of the
@@ -13910,7 +13912,7 @@ REVOKE</pre>
   cycle into a freshly-created database. The rest of this section
   assumes UTF-8.</p>
   <p class="footnote" id="fn-bmp"><sup>2</sup>BMP = <b>Basic Multilingual
-  Plane</b>, the first 65 536 Unicode codepoints (U+0000–U+FFFF). It
+  Plane</b>, the first 65,536 Unicode codepoints (U+0000–U+FFFF). It
   covers most living scripts and common symbols — e.g.
   <span class="lit">é</span> (U+00E9, 2 UTF-8 bytes),
   <span class="lit">日</span> (U+65E5, "sun/day", 3 UTF-8 bytes),
