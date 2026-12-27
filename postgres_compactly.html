@@ -1174,8 +1174,22 @@ SELECT normalize(&#x27;cafe&#x27; || U&amp;&#x27;\0301&#x27;, NFC) = &#x27;café
 SELECT false AND NULL;  -- false
 SELECT true  OR  NULL;  -- true
 
-SELECT 'yes'::boolean;  -- true
-SELECT '0'::boolean;    -- false</code></pre>
+-- true and false are the literals. A quoted form is a string until
+-- something makes it a boolean: a cast, in any of three spellings ...
+SELECT 'yes'::boolean;              -- true
+SELECT CAST('0' AS boolean);        -- false
+SELECT boolean 'on';                -- true
+
+-- ... or the context: a boolean column, or WHERE itself.
+CREATE TABLE flag (active boolean);
+INSERT INTO flag VALUES ('yes'), ('off');
+SELECT count(*) FROM flag WHERE active = 'on';   -- 1
+SELECT count(*) FROM flag WHERE 'yes';           -- 2
+
+-- An integer is different: it converts only with an explicit cast.
+SELECT 1::boolean;                  -- true
+INSERT INTO flag VALUES (1);        -- ERROR: column "active" is of type boolean but expression is of type integer
+SELECT count(*) FROM flag WHERE 1;  -- ERROR: argument of WHERE must be type boolean, not type integer</code></pre>
 <!-- pg17:begin -->
 <details class="pg17"><summary>Output</summary>
 <pre class="pg17-log">SELECT true AND NULL;
@@ -1202,11 +1216,52 @@ SELECT &#x27;yes&#x27;::boolean;
  t
 (1 row)
 
-SELECT &#x27;0&#x27;::boolean;
+SELECT CAST(&#x27;0&#x27; AS boolean);
  bool 
 ------
  f
-(1 row)</pre>
+(1 row)
+
+SELECT boolean &#x27;on&#x27;;
+ bool 
+------
+ t
+(1 row)
+
+CREATE TABLE flag (active boolean);
+CREATE TABLE
+
+INSERT INTO flag VALUES (&#x27;yes&#x27;), (&#x27;off&#x27;);
+INSERT 0 2
+
+SELECT count(*) FROM flag WHERE active = &#x27;on&#x27;;
+ count 
+-------
+     1
+(1 row)
+
+SELECT count(*) FROM flag WHERE &#x27;yes&#x27;;
+ count 
+-------
+     2
+(1 row)
+
+SELECT 1::boolean;
+ bool 
+------
+ t
+(1 row)
+
+INSERT INTO flag VALUES (1);
+ERROR:  column &quot;active&quot; is of type boolean but expression is of type integer
+LINE 1: INSERT INTO flag VALUES (1);
+                                 ^
+HINT:  You will need to rewrite or cast the expression.
+
+SELECT count(*) FROM flag WHERE 1;
+ERROR:  argument of WHERE must be type boolean, not type integer
+LINE 1: SELECT count(*) FROM flag WHERE 1;
+                                        ^</pre>
 </details>
 <!-- pg17:end -->
 </div>
