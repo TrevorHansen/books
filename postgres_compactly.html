@@ -687,9 +687,8 @@ $ psql -h localhost -U postgres -d mydb
 <div class="pair">
   <div class="text">
     <p>PostgreSQL provides exact integers, exact arbitrary-precision decimals,
-    and IEEE-754 floating point. <span class="lit">numeric(p,s)</span> is exact
-    with <i>p</i> total digits and <i>s</i> after the point; unconstrained
-    <span class="lit">numeric</span> accepts up to 131,072 digits before and 16,383 after the decimal point.</p>
+    and IEEE-754 floating point. <span class="lit">numeric(p,s)</span> holds
+    <i>p</i> digits in total, <i>s</i> of them after the point.</p>
     <p>Division of two integers is integer division; mix in a numeric to get a
     fractional result. Floating types are inexact and subject to round-off.</p>
     <p><b>Serial</b> types (<span class="lit">smallserial</span>,
