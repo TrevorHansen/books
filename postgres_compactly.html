@@ -964,7 +964,7 @@ LINE 1: SELECT &#x27;1e500&#x27;::float8;
     <ul style="margin: 0.4rem 0; padding-left: 1.2rem;">
       <li><span class="lit">"C"</span> / <span class="lit">"POSIX"</span> — byte-wise comparison. Fastest, version-stable, locale-blind. Often the right choice for technical IDs.</li>
       <li><span class="lit">"en-US-x-icu"</span>, <span class="lit">"de-x-icu"</span>, … — ICU locale collations, language-aware.</li>
-      <li><b>Deterministic</b> collations (the default): equal strings have equal byte sequences. <b>Non-deterministic</b> collations (created with <span class="lit">deterministic = false</span>) allow case- or accent-insensitive equality.</li>
+      <li><b>Deterministic</b> collations (the default): equal strings have equal byte sequences. <b>Non-deterministic</b> collations (created with <span class="lit">deterministic = false</span>) allow case- or accent-insensitive equality. Any pair of strings still compares the same way every time; what is not determined is the result when different strings are equal: <span class="lit">ORDER BY</span> may return <span class="lit">'Hello'</span> and <span class="lit">'hello'</span> in either order from one run to the next, and <span class="lit">DISTINCT</span> may keep either.</li>
     </ul>
     <p>Use <span class="lit">COLLATE</span> on a literal or column to override
     locally; use it in <span class="lit">CREATE TABLE</span> to bind a
