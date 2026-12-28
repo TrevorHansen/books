@@ -921,8 +921,10 @@ LINE 1: SELECT &#x27;1e500&#x27;::float8;
     bytes depending on content (10 for pure ASCII, up to 40 when every
     codepoint sits in a supplementary plane). All three types are stored
     identically; performance is the same.
-    <span class="lit">char(n)</span>'s padding rules generally make it the
-    wrong choice — prefer <span class="lit">text</span>.</p>
+    <span class="lit">char(n)</span> pads every value with spaces to
+    <i>n</i> codepoints, ignores those trailing spaces in comparisons and
+    drops them on conversion to another string type; this makes it an
+    uncommon choice.</p>
     <p><b>NULL, empty string, U+0000.</b> A
     <span class="lit">text</span> column can hold the SQL
     <span class="lit">NULL</span> (no value, distinct from any string)
