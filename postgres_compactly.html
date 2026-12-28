@@ -1346,7 +1346,10 @@ LINE 1: SELECT count(*) FROM flag WHERE 1;
     sets how every date is printed. The input order matters only for
     input that is ambiguous: all-numeric dates such as
     <span class="lit">'12/03/2025'</span>, and dates with a two-digit
-    year, where the order decides which number is the year. ISO 8601 input (<span class="lit">2025-03-12</span>) and dates
+    year, where the order decides which number is the year. A two-digit
+    year from 00 to 69 is read as 2000–2069 and one from 70 to 99 as
+    1970–1999; the pivot is fixed and does not move with the current
+    date. ISO 8601 input (<span class="lit">2025-03-12</span>) and dates
     with an English month name and a four-digit year
     (<span class="lit">'1-Feb-2432'</span>) are read the same under
     every setting.</p>
@@ -1447,6 +1450,9 @@ SELECT date '1-Feb-2432';                    -- 2432-02-01  (month name + four-d
 -- With the year first, 1 is read as the year (2001) and 32 as the day:
 SELECT date '1-Feb-32';                      -- ERROR: date/time field value out of range
 SELECT date '1-Feb-28';                      -- 2001-02-28
+-- A two-digit year below 70 is 20xx, otherwise 19xx:
+SELECT date '69-05-12';                      -- 2069-05-12
+SELECT date '70-05-12';                      -- 1970-05-12
 -- Month names must be English, whatever the locale:
 SELECT date '1 february 2432';               -- 2432-02-01
 SELECT date '1-Mär-2432';                    -- ERROR: invalid input syntax for type date
@@ -1462,7 +1468,7 @@ RESET DateStyle;</code></pre>
 <pre class="pg17-log">SELECT now();
               now              
 -------------------------------
- 2026-12-28 12:32:11.212361+00
+ 2026-12-28 14:38:32.073193+00
 (1 row)
 
 SELECT current_date;
@@ -1733,6 +1739,18 @@ SELECT date &#x27;1-Feb-28&#x27;;
     date    
 ------------
  2001-02-28
+(1 row)
+
+SELECT date &#x27;69-05-12&#x27;;
+    date    
+------------
+ 2069-05-12
+(1 row)
+
+SELECT date &#x27;70-05-12&#x27;;
+    date    
+------------
+ 1970-05-12
 (1 row)
 
 SELECT date &#x27;1 february 2432&#x27;;
