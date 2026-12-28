@@ -1298,10 +1298,10 @@ LINE 1: SELECT count(*) FROM flag WHERE 1;
   <div class="text">
     <p>There are six date/time types:
     <span class="lit">date</span>, <span class="lit">time</span>,
-    <span class="lit">timetz</span> (time with a UTC offset),
-    <span class="lit">timestamp</span> (date+time, no zone),
-    <span class="lit">timestamptz</span> (date+time, with zone) and
-    <span class="lit">interval</span> (a span of time). For a moment in
+    <span class="lit">timetz</span>,
+    <span class="lit">timestamp</span>,
+    <span class="lit">timestamptz</span> and
+    <span class="lit">interval</span>. For a moment in
     time, <span class="lit">timestamptz</span> is
     almost always the right choice — it stores UTC internally and converts on
     input/output according to the session
