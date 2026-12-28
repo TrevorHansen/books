@@ -701,7 +701,8 @@ $ psql -h localhost -U postgres -d mydb
       <tr><td><span class="lit">smallint</span></td><td><span class="lit">int2</span></td><td>2</td><td>−32,768 … 32,767</td></tr>
       <tr><td><span class="lit">integer</span></td><td><span class="lit">int</span>, <span class="lit">int4</span></td><td>4</td><td>−2.1 × 10⁹ … 2.1 × 10⁹</td></tr>
       <tr><td><span class="lit">bigint</span></td><td><span class="lit">int8</span></td><td>8</td><td>±9.2 × 10¹⁸</td></tr>
-      <tr><td><span class="lit">numeric(p,s)</span></td><td><span class="lit">decimal</span></td><td>var</td><td>up to 131,072 digits before, 16,383 after the point (a declared <i>p</i> is at most 1000)</td></tr>
+      <tr><td><span class="lit">numeric(p,s)</span></td><td><span class="lit">decimal(p,s)</span></td><td>var</td><td><i>p</i> digits in total (at most 1000), <i>s</i> of them after the point; values are rounded to fit</td></tr>
+      <tr><td><span class="lit">numeric</span></td><td><span class="lit">decimal</span></td><td>var</td><td>each value kept exactly as given: up to 131,072 digits before, 16,383 after the point</td></tr>
       <tr><td><span class="lit">real</span></td><td><span class="lit">float4</span>, <span class="lit">float(<i>p</i>)</span> for <i>p</i>≤24</td><td>4</td><td>≈ 6 decimal digits</td></tr>
       <tr><td><span class="lit">double precision</span></td><td><span class="lit">float8</span>, <span class="lit">float</span>, <span class="lit">float(<i>p</i>)</span> for <i>p</i>≥25</td><td>8</td><td>≈ 15 decimal digits</td></tr>
     </table>
