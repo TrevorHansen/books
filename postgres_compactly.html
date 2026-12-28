@@ -938,7 +938,7 @@ LINE 1: SELECT &#x27;1e500&#x27;::float8;
     <ul style="margin: 0.4rem 0; padding-left: 1.2rem;">
       <li><b>byte</b> — one 8-bit unit of UTF-8 storage. Counted by <span class="lit">octet_length</span> (the function name uses "octet"; the type is <span class="lit">bytea</span>).</li>
       <li><b>codepoint</b> — one Unicode scalar value (U+0000 … U+10FFFF, 21 bits). Counted by <span class="lit">length</span> and <span class="lit">char_length</span>. This is what <span class="lit">char(n)</span> / <span class="lit">varchar(n)</span> count.</li>
-      <li><b>grapheme cluster</b> — what a user perceives as a single visible character. May be several codepoints (e.g. <span class="lit">e + ́</span>, a flag emoji, ZWJ-joined emoji). PostgreSQL has no built-in grapheme-aware length; normalise first or use an extension.</li>
+      <li><b>grapheme cluster</b> — what a user perceives as a single visible character. May be several codepoints (e.g. <span class="lit">e + ́</span>, a flag emoji, ZWJ-joined emoji): the family emoji 👨‍👩‍👧‍👦 is one grapheme of 7 codepoints (four people joined by three zero-width joiners) and 25 bytes. PostgreSQL has no built-in grapheme-aware length; normalise first or use an extension.</li>
     </ul>
     <p><b>Encoding</b> is a database-wide property fixed at
     <span class="lit">CREATE DATABASE</span>; new clusters take their default from the locale <span class="lit">initdb</span> runs under (UTF-8 on nearly every modern system, <span class="lit">SQL_ASCII</span> under the C locale) and
@@ -1024,6 +1024,10 @@ SELECT length('café'),
        octet_length('café');              -- 4 chars, 5 bytes
 SELECT length('cafe' || U&'\0301'),
        octet_length('cafe' || U&'\0301'); -- 5 chars, 6 bytes
+
+-- one grapheme, many codepoints: four people + three zero-width joiners
+SELECT length('👨‍👩‍👧‍👦'),
+       octet_length('👨‍👩‍👧‍👦');                -- 7 chars, 25 bytes
 
 -- they LOOK identical but compare unequal under the default
 -- (deterministic, byte-wise) collation:
@@ -1146,6 +1150,13 @@ SELECT length(&#x27;cafe&#x27; || U&amp;&#x27;\0301&#x27;),
  length | octet_length 
 --------+--------------
       5 |            6
+(1 row)
+
+SELECT length(&#x27;👨‍👩‍👧‍👦&#x27;),
+       octet_length(&#x27;👨‍👩‍👧‍👦&#x27;);
+ length | octet_length 
+--------+--------------
+      7 |           25
 (1 row)
 
 SELECT &#x27;café&#x27; = &#x27;cafe&#x27; || U&amp;&#x27;\0301&#x27;;
