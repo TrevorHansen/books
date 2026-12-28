@@ -1335,9 +1335,21 @@ LINE 1: SELECT count(*) FROM flag WHERE 1;
     (comparing or sorting intervals, or
     <span class="lit">extract(epoch …)</span>), a month counts as 30
     days and a day as 24 hours.</p>
-    <p>How an ambiguous date is read, and how dates are printed, depends on
-    the <span class="lit">DateStyle</span><sup class="fnref"><a href="#fn-datestyle">5</a></sup>
-    setting; the example shows it.</p>
+    <p>The session setting <span class="lit">DateStyle</span> has two
+    parts: a <i>style</i> (<span class="lit">ISO</span>,
+    <span class="lit">SQL</span>, <span class="lit">Postgres</span>,
+    <span class="lit">German</span>) and an <i>input order</i>
+    (<span class="lit">MDY</span>, <span class="lit">DMY</span>,
+    <span class="lit">YMD</span>). The default is
+    <span class="lit">ISO, MDY</span>, though initdb may write a
+    locale-specific order such as DMY into postgresql.conf. The style
+    sets how every date is printed. The input order matters only for
+    input that is ambiguous: all-numeric dates such as
+    <span class="lit">'12/03/2025'</span>, and dates with a two-digit
+    year. ISO 8601 input (<span class="lit">2025-03-12</span>) and dates
+    with a month name and a four-digit year
+    (<span class="lit">'1-Feb-2432'</span>) are read the same under
+    every setting. The example shows each case.</p>
     <p><b>AT TIME ZONE</b> is a converter whose result type depends on its
     input — it always strips or adds a zone:</p>
     <ul style="margin: 0.4rem 0; padding-left: 1.2rem;">
@@ -1424,6 +1436,12 @@ SELECT date '13/03/2025';                    -- ERROR: date/time field value out
 SET DateStyle = 'ISO, DMY';
 SELECT date '12/03/2025';                    -- 2025-03-12  (12 March)
 SELECT date '13/03/2025';                    -- 2025-03-13
+-- A month name and a four-digit year leave nothing to guess:
+SELECT date '1-Feb-2432';                    -- 2432-02-01  (under every setting)
+-- A two-digit year does:
+SELECT date '1-Feb-32';                      -- 2032-02-01
+SET DateStyle = 'ISO, YMD';
+SELECT date '1-Feb-32';                      -- ERROR: date/time field value out of range
 
 -- DateStyle's first word sets how dates are printed:
 SET DateStyle = 'SQL, DMY';
@@ -1436,7 +1454,7 @@ RESET DateStyle;</code></pre>
 <pre class="pg17-log">SELECT now();
               now              
 -------------------------------
- 2026-12-28 03:09:19.324398+00
+ 2026-12-28 12:27:19.760035+00
 (1 row)
 
 SELECT current_date;
@@ -1657,6 +1675,27 @@ SELECT date &#x27;13/03/2025&#x27;;
 ------------
  2025-03-13
 (1 row)
+
+SELECT date &#x27;1-Feb-2432&#x27;;
+    date    
+------------
+ 2432-02-01
+(1 row)
+
+SELECT date &#x27;1-Feb-32&#x27;;
+    date    
+------------
+ 2032-02-01
+(1 row)
+
+SET DateStyle = &#x27;ISO, YMD&#x27;;
+SET
+
+SELECT date &#x27;1-Feb-32&#x27;;
+ERROR:  date/time field value out of range: &quot;1-Feb-32&quot;
+LINE 1: SELECT date &#x27;1-Feb-32&#x27;;
+                    ^
+HINT:  Perhaps you need a different &quot;datestyle&quot; setting.
 
 SET DateStyle = &#x27;SQL, DMY&#x27;;
 SET
@@ -14314,20 +14353,6 @@ REVOKE</pre>
   string. The trade-off is the inverse of fixed-width: per-codepoint
   operations like <span class="lit">length()</span> walk the bytes
   (O(n)) instead of being O(1).</p>
-  <p class="footnote" id="fn-datestyle"><sup>5</sup><span class="lit">DateStyle</span>
-  is a session-level GUC controlling (a) the output format for date/time
-  values and (b) the interpretation of ambiguous numeric input. Two
-  parts: a <i>style</i> (<span class="lit">ISO</span>,
-  <span class="lit">SQL</span>, <span class="lit">Postgres</span>,
-  <span class="lit">German</span>) and an <i>input order</i>
-  (<span class="lit">MDY</span>, <span class="lit">DMY</span>,
-  <span class="lit">YMD</span>). Default
-  <span class="lit">ISO, MDY</span> (initdb may write a locale-specific order such as DMY into postgresql.conf): dates print as
-  <span class="lit">2025-12-03</span> and the string
-  <span class="lit">'12/03/2025'</span> parses as December 3. Override
-  per session with <span class="lit">SET DateStyle = 'ISO, DMY'</span>.
-  ISO 8601 input (<span class="lit">YYYY-MM-DD</span>) is unambiguous
-  under every setting, which is why portable code uses it.</p>
   <p class="footnote" id="fn-mbr"><sup>1</sup><b>MBR</b> = <b>Minimum
   Bounding Rectangle</b>, the smallest axis-aligned rectangle that
   contains a shape (or all the shapes in a subtree). For a polygon
