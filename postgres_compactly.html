@@ -719,8 +719,10 @@ $ psql -h localhost -U postgres -d mydb
   <!-- pg17:wrap -->
 <div class="pg17-host">
 <pre class="ex"><code class="language-sql">SELECT 1/2;                              -- 0  (integer)
-SELECT 1/2.0;                            -- 0.50000000000000000000
-SELECT 1::numeric/2;                     -- 0.50000000000000000000
+SELECT 1/2.0;                            -- 0.50000000000000000000  (numeric: 2.0 is a numeric literal)
+SELECT 1::numeric/2;                     -- 0.50000000000000000000  (numeric)
+SELECT 1/2.0::float8;                    -- 0.5  (double precision)
+SELECT pg_typeof(1/2.0), pg_typeof(1/2.0::float8);  -- numeric, double precision
 
 -- numeric/numeric picks a scale that gives ≥ 16 significant digits, plus
 -- 4 more (DEC_DIGITS) per base-10000 digit the quotient lies below 1 (so 1/2.0 prints
@@ -783,6 +785,18 @@ SELECT 1::numeric/2;
         ?column?        
 ------------------------
  0.50000000000000000000
+(1 row)
+
+SELECT 1/2.0::float8;
+ ?column? 
+----------
+      0.5
+(1 row)
+
+SELECT pg_typeof(1/2.0), pg_typeof(1/2.0::float8);
+ pg_typeof |    pg_typeof     
+-----------+------------------
+ numeric   | double precision
 (1 row)
 
 SELECT 10.0/3;
