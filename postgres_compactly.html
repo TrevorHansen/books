@@ -1346,8 +1346,8 @@ LINE 1: SELECT count(*) FROM flag WHERE 1;
     sets how every date is printed. The input order matters only for
     input that is ambiguous: all-numeric dates such as
     <span class="lit">'12/03/2025'</span>, and dates with a two-digit
-    year. ISO 8601 input (<span class="lit">2025-03-12</span>) and dates
-    with a month name and a four-digit year
+    year, where the order decides which number is the year. ISO 8601 input (<span class="lit">2025-03-12</span>) and dates
+    with an English month name and a four-digit year
     (<span class="lit">'1-Feb-2432'</span>) are read the same under
     every setting. The example shows each case.</p>
     <p><b>AT TIME ZONE</b> is a converter whose result type depends on its
@@ -1432,16 +1432,24 @@ SELECT timestamptz '2025-03-12 09:30:00+10' AT TIME ZONE 'UTC';  -- 2025-03-11 2
 SET DateStyle = 'ISO, MDY';
 SELECT date '12/03/2025';                    -- 2025-12-03  (3 December)
 SELECT date '13/03/2025';                    -- ERROR: date/time field value out of range
+SELECT date '1-Feb-2432';                    -- 2432-02-01
+SELECT date '1-Feb-32';                      -- 2032-02-01
 -- Day first:
 SET DateStyle = 'ISO, DMY';
 SELECT date '12/03/2025';                    -- 2025-03-12  (12 March)
 SELECT date '13/03/2025';                    -- 2025-03-13
--- A month name and a four-digit year leave nothing to guess:
-SELECT date '1-Feb-2432';                    -- 2432-02-01  (under every setting)
--- A two-digit year does:
+SELECT date '1-Feb-2432';                    -- 2432-02-01
 SELECT date '1-Feb-32';                      -- 2032-02-01
+-- Year first:
 SET DateStyle = 'ISO, YMD';
+SELECT date '12/03/2025';                    -- ERROR: date/time field value out of range
+SELECT date '1-Feb-2432';                    -- 2432-02-01  (month name + four-digit year: the same every time)
+-- With the year first, 1 is read as the year (2001) and 32 as the day:
 SELECT date '1-Feb-32';                      -- ERROR: date/time field value out of range
+SELECT date '1-Feb-28';                      -- 2001-02-28
+-- Month names must be English, whatever the locale:
+SELECT date '1 february 2432';               -- 2432-02-01
+SELECT date '1-Mär-2432';                    -- ERROR: invalid input syntax for type date
 
 -- DateStyle's first word sets how dates are printed:
 SET DateStyle = 'SQL, DMY';
@@ -1454,7 +1462,7 @@ RESET DateStyle;</code></pre>
 <pre class="pg17-log">SELECT now();
               now              
 -------------------------------
- 2026-12-28 12:27:19.760035+00
+ 2026-12-28 12:32:11.212361+00
 (1 row)
 
 SELECT current_date;
@@ -1661,6 +1669,18 @@ LINE 1: SELECT date &#x27;13/03/2025&#x27;;
                     ^
 HINT:  Perhaps you need a different &quot;datestyle&quot; setting.
 
+SELECT date &#x27;1-Feb-2432&#x27;;
+    date    
+------------
+ 2432-02-01
+(1 row)
+
+SELECT date &#x27;1-Feb-32&#x27;;
+    date    
+------------
+ 2032-02-01
+(1 row)
+
 SET DateStyle = &#x27;ISO, DMY&#x27;;
 SET
 
@@ -1691,11 +1711,40 @@ SELECT date &#x27;1-Feb-32&#x27;;
 SET DateStyle = &#x27;ISO, YMD&#x27;;
 SET
 
+SELECT date &#x27;12/03/2025&#x27;;
+ERROR:  date/time field value out of range: &quot;12/03/2025&quot;
+LINE 1: SELECT date &#x27;12/03/2025&#x27;;
+                    ^
+HINT:  Perhaps you need a different &quot;datestyle&quot; setting.
+
+SELECT date &#x27;1-Feb-2432&#x27;;
+    date    
+------------
+ 2432-02-01
+(1 row)
+
 SELECT date &#x27;1-Feb-32&#x27;;
 ERROR:  date/time field value out of range: &quot;1-Feb-32&quot;
 LINE 1: SELECT date &#x27;1-Feb-32&#x27;;
                     ^
 HINT:  Perhaps you need a different &quot;datestyle&quot; setting.
+
+SELECT date &#x27;1-Feb-28&#x27;;
+    date    
+------------
+ 2001-02-28
+(1 row)
+
+SELECT date &#x27;1 february 2432&#x27;;
+    date    
+------------
+ 2432-02-01
+(1 row)
+
+SELECT date &#x27;1-Mär-2432&#x27;;
+ERROR:  invalid input syntax for type date: &quot;1-Mär-2432&quot;
+LINE 1: SELECT date &#x27;1-Mär-2432&#x27;;
+                    ^
 
 SET DateStyle = &#x27;SQL, DMY&#x27;;
 SET
