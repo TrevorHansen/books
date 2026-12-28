@@ -1296,27 +1296,9 @@ LINE 1: SELECT count(*) FROM flag WHERE 1;
 <h3>Date and time</h3>
 <div class="pair">
   <div class="text">
-    <p>There are six date/time types:
-    <span class="lit">date</span>, <span class="lit">time</span>,
-    <span class="lit">timetz</span>,
-    <span class="lit">timestamp</span>,
-    <span class="lit">timestamptz</span> and
-    <span class="lit">interval</span>. For a moment in
-    time, <span class="lit">timestamptz</span> is
-    almost always the right choice — it stores UTC internally and converts on
-    input/output according to the session
-    <span class="lit">TimeZone</span>.</p>
-    <p><span class="lit">interval</span> represents a span (months,
-    days, microseconds — three independent fields).</p>
-    <p><span class="lit">timetz</span> keeps a numeric offset such as
-    <span class="lit">+10</span>, not a zone name: without a date, a zone
-    name cannot be turned into an offset, since daylight saving changes it
-    through the year. For a local time that should follow daylight saving
-    (opens at 09:00 in Melbourne), store a <span class="lit">time</span>
-    and the zone name in a <span class="lit">text</span> column, and combine
-    them with a date when an instant is needed.</p>
-    <p>Each is stored as fixed-width integers; no text and no zone name
-    is kept:</p>
+    <p>Each date/time type is stored as fixed-width integers. Dates and
+    timestamps are counted from 1 January 2000, so earlier values are
+    negative. No text and no zone name is kept:</p>
     <table class="grid">
       <tr><th>Type</th><th>Bytes</th><th>Stored as</th><th>Range</th></tr>
       <tr><td><span class="lit">date</span></td><td>4</td><td>days since 2000-01-01 (32-bit)</td><td>4714-11-24 BC … 5874897-12-31</td></tr>
@@ -1329,11 +1311,20 @@ LINE 1: SELECT count(*) FROM flag WHERE 1;
     <p>The resolution of everything but <span class="lit">date</span> is one microsecond;
     further digits are rounded. A <span class="lit">timestamptz</span> does not remember
     the zone it was entered in: the input is converted to UTC and only that
-    instant is stored. Dates, timestamps and intervals also accept
+    instant is stored, then converted back on output according to the
+    session <span class="lit">TimeZone</span>. For a moment in time it is
+    almost always the right choice. Dates, timestamps and intervals also accept
     <span class="lit">'infinity'</span> and <span class="lit">'-infinity'</span>, which sort after and
     before every other value. They are stored as the largest and smallest
     values of the underlying integer, which is why the ordinary range
     stops short of them.</p>
+    <p>The offset in a <span class="lit">timetz</span> is a number such as
+    <span class="lit">+10</span>, not a zone name: without a date, a zone
+    name cannot be turned into an offset, since daylight saving changes it
+    through the year. For a local time that should follow daylight saving
+    (opens at 09:00 in Melbourne), store a <span class="lit">time</span>
+    and the zone name in a <span class="lit">text</span> column, and combine
+    them with a date when an instant is needed.</p>
     <p>An <span class="lit">interval</span> is not a fixed length of
     time. Its three fields are kept separate, and only the microseconds
     are exact: a month is a calendar month and a day is a calendar day,
