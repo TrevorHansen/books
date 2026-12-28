@@ -1319,6 +1319,16 @@ LINE 1: SELECT count(*) FROM flag WHERE 1;
     before every other value. They are stored as the largest and smallest
     values of the underlying integer, which is why the ordinary range
     stops short of them.</p>
+    <p>An <span class="lit">interval</span> is not a fixed length of
+    time. Its three fields are kept separate, and only the microseconds
+    are exact: a month is a calendar month and a day is a calendar day,
+    so how long they last depends on the date they are added to. A month
+    added to 31 January lands on the last day of February; a day added
+    to a <span class="lit">timestamptz</span> across a daylight-saving
+    change is 23 or 25 hours. When there is no date to measure against
+    (comparing or sorting intervals, or
+    <span class="lit">extract(epoch …)</span>), a month counts as 30
+    days and a day as 24 hours.</p>
     <p>How an ambiguous date is read, and how dates are printed, depends on
     the <span class="lit">DateStyle</span><sup class="fnref"><a href="#fn-datestyle">5</a></sup>
     setting; the example shows it.</p>
@@ -1376,6 +1386,25 @@ SELECT (date '2026-01-15' + time '09:00') AT TIME ZONE 'Australia/Melbourne' AT 
        (date '2026-07-15' + time '09:00') AT TIME ZONE 'Australia/Melbourne' AT TIME ZONE 'UTC';
                                              -- 2026-01-14 22:00:00, 2026-07-14 23:00:00
 
+-- an interval's months and days are calendar units:
+SELECT date '2026-01-31' + interval '1 month';   -- 2026-02-28 00:00:00
+SELECT date '2024-01-31' + interval '1 month';   -- 2024-02-29 00:00:00
+SELECT date '2026-01-31' + interval '30 days';   -- 2026-03-02 00:00:00
+-- so one month twice is not two months:
+SELECT date '2026-01-31' + interval '1 month' + interval '1 month',
+       date '2026-01-31' + interval '2 months';  -- 2026-03-28 00:00:00, 2026-03-31 00:00:00
+-- daylight saving ends in Melbourne on 5 April 2026, a 25-hour day:
+SET TimeZone = 'Australia/Melbourne';
+SELECT timestamptz '2026-04-04 12:00' + interval '1 day';     -- 2026-04-05 12:00:00+10
+SELECT timestamptz '2026-04-04 12:00' + interval '24 hours';  -- 2026-04-05 11:00:00+10
+RESET TimeZone;
+-- with no date to measure against, a month is 30 days:
+SELECT interval '1 month' = interval '30 days';  -- t
+SELECT extract(epoch FROM interval '1 month') / 86400;  -- 30.0000000000000000
+-- subtracting timestamps gives days, never months; age() gives months:
+SELECT timestamp '2026-03-31' - timestamp '2026-01-31';      -- 59 days
+SELECT age(timestamp '2026-03-31', timestamp '2026-01-31');  -- 2 mons
+
 -- ISO 8601 input (YYYY-MM-DD, YYYY-MM-DD HH:MM:SS+ZZ) means the same
 -- under every setting, so use it:
 SELECT date '2025-03-12';                    -- 2025-03-12
@@ -1399,15 +1428,15 @@ RESET DateStyle;</code></pre>
 <!-- pg17:begin -->
 <details class="pg17"><summary>Output</summary>
 <pre class="pg17-log">SELECT now();
-             now             
------------------------------
- 2026-12-27 05:55:12.7191+00
+              now              
+-------------------------------
+ 2026-12-28 03:09:19.324398+00
 (1 row)
 
 SELECT current_date;
  current_date 
 --------------
- 2026-12-27
+ 2026-12-28
 (1 row)
 
 SELECT date &#x27;2026-05-01&#x27; + integer &#x27;7&#x27;;
@@ -1445,7 +1474,7 @@ SELECT date_trunc(&#x27;month&#x27;, now());
 SELECT extract(isodow FROM now());
  extract 
 ---------
-       7
+       1
 (1 row)
 
 SELECT pg_column_size(date &#x27;2026-05-01&#x27;),
@@ -1512,6 +1541,73 @@ SELECT (date &#x27;2026-01-15&#x27; + time &#x27;09:00&#x27;) AT TIME ZONE &#x27
       timezone       |      timezone       
 ---------------------+---------------------
  2026-01-14 22:00:00 | 2026-07-14 23:00:00
+(1 row)
+
+SELECT date &#x27;2026-01-31&#x27; + interval &#x27;1 month&#x27;;
+      ?column?       
+---------------------
+ 2026-02-28 00:00:00
+(1 row)
+
+SELECT date &#x27;2024-01-31&#x27; + interval &#x27;1 month&#x27;;
+      ?column?       
+---------------------
+ 2024-02-29 00:00:00
+(1 row)
+
+SELECT date &#x27;2026-01-31&#x27; + interval &#x27;30 days&#x27;;
+      ?column?       
+---------------------
+ 2026-03-02 00:00:00
+(1 row)
+
+SELECT date &#x27;2026-01-31&#x27; + interval &#x27;1 month&#x27; + interval &#x27;1 month&#x27;,
+       date &#x27;2026-01-31&#x27; + interval &#x27;2 months&#x27;;
+      ?column?       |      ?column?       
+---------------------+---------------------
+ 2026-03-28 00:00:00 | 2026-03-31 00:00:00
+(1 row)
+
+SET TimeZone = &#x27;Australia/Melbourne&#x27;;
+SET
+
+SELECT timestamptz &#x27;2026-04-04 12:00&#x27; + interval &#x27;1 day&#x27;;
+        ?column?        
+------------------------
+ 2026-04-05 12:00:00+10
+(1 row)
+
+SELECT timestamptz &#x27;2026-04-04 12:00&#x27; + interval &#x27;24 hours&#x27;;
+        ?column?        
+------------------------
+ 2026-04-05 11:00:00+10
+(1 row)
+
+RESET TimeZone;
+RESET
+
+SELECT interval &#x27;1 month&#x27; = interval &#x27;30 days&#x27;;
+ ?column? 
+----------
+ t
+(1 row)
+
+SELECT extract(epoch FROM interval &#x27;1 month&#x27;) / 86400;
+      ?column?       
+---------------------
+ 30.0000000000000000
+(1 row)
+
+SELECT timestamp &#x27;2026-03-31&#x27; - timestamp &#x27;2026-01-31&#x27;;
+ ?column? 
+----------
+ 59 days
+(1 row)
+
+SELECT age(timestamp &#x27;2026-03-31&#x27;, timestamp &#x27;2026-01-31&#x27;);
+  age   
+--------
+ 2 mons
 (1 row)
 
 SELECT date &#x27;2025-03-12&#x27;;
