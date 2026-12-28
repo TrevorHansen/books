@@ -743,11 +743,6 @@ SELECT pg_column_size( 0        ::numeric);      --  6  (just the header)
 SELECT 0.1 + 0.2;                        -- 0.3 (numeric, exact)
 SELECT 0.1::float + 0.2::float;          -- 0.30000000000000004
 
-CREATE TABLE t (
-  id   bigint GENERATED ALWAYS AS IDENTITY,
-  qty  numeric(10,2) NOT NULL
-);
-
 -- Overflow: integer types raise an error, never silently wrap.
 SELECT 32767::smallint + 1::smallint;    -- ERROR: smallint out of range
 SELECT 2147483647 + 1;                   -- ERROR: integer out of range
@@ -853,12 +848,6 @@ SELECT 0.1::float + 0.2::float;
 ---------------------
  0.30000000000000004
 (1 row)
-
-CREATE TABLE t (
-  id   bigint GENERATED ALWAYS AS IDENTITY,
-  qty  numeric(10,2) NOT NULL
-);
-CREATE TABLE
 
 SELECT 32767::smallint + 1::smallint;
 ERROR:  smallint out of range
