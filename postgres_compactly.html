@@ -689,7 +689,8 @@ $ psql -h localhost -U postgres -d mydb
     <p>PostgreSQL provides exact integers, exact arbitrary-precision decimals,
     and IEEE-754 floating point.</p>
     <p>Division of two integers is integer division; mix in a numeric to get a
-    fractional result. Floating types are inexact and subject to round-off.</p>
+    fractional result. Floating types can be inexact: many decimal fractions, such as 0.1,
+    have no exact binary form, so results are subject to round-off.</p>
     <p><b>Serial</b> types (<span class="lit">smallserial</span>,
     <span class="lit">serial</span>, <span class="lit">bigserial</span>) are
     old convenience pseudo-types — auto-increment columns backed by a sequence;
