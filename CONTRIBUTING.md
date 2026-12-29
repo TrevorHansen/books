@@ -57,7 +57,9 @@ If a new excerpt needs tables that it does not create, give its `<pre>` a
 differs from run to run, give it `data-output="varies"`; if it is not
 runnable SQL, `data-check="skip"`. The book targets PostgreSQL 17 throughout,
 so do not add notes such as "since version 15"; write "Postgres" in prose,
-not "PG".
+not "PG". State what a feature does and leave the choice to the reader: no
+"prefer", "avoid", "always" or "never", and where a table or an example
+already says something, do not repeat it in the prose.
 
 Footnotes are numbered when the page loads, in the order their markers
 appear, so the number typed in a new marker
