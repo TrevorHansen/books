@@ -693,8 +693,7 @@ $ psql -h localhost -U postgres -d mydb
     have no exact binary form, so results are subject to round-off.</p>
     <p><b>Serial</b> types (<span class="lit">smallserial</span>,
     <span class="lit">serial</span>, <span class="lit">bigserial</span>) are
-    old convenience pseudo-types — auto-increment columns backed by a sequence;
-    prefer <span class="lit">GENERATED … AS IDENTITY</span> in new code
+    old convenience pseudo-types — auto-increment columns backed by a sequence; <span class="lit">GENERATED … AS IDENTITY</span> is the SQL-standard replacement
     (<a class="xref" href="#identity-and-generated-columns"></a>).</p>
     <table class="grid">
       <tr><th>Type</th><th>Aliases</th><th>Bytes</th><th>Range / precision</th></tr>
@@ -962,7 +961,7 @@ LINE 1: SELECT &#x27;1e500&#x27;::float8;
     <span class="lit">initdb</span>, per database, or per collation).
     Notable collations:</p>
     <ul style="margin: 0.4rem 0; padding-left: 1.2rem;">
-      <li><span class="lit">"C"</span> / <span class="lit">"POSIX"</span> — byte-wise comparison. Fastest, version-stable, locale-blind. Often the right choice for technical IDs.</li>
+      <li><span class="lit">"C"</span> / <span class="lit">"POSIX"</span> — byte-wise comparison. Fastest, version-stable, locale-blind. Common for technical IDs.</li>
       <li><span class="lit">"en-US-x-icu"</span>, <span class="lit">"de-x-icu"</span>, … — ICU locale collations, language-aware.</li>
       <li><b>Deterministic</b> collations (the default): equal strings have equal byte sequences. <b>Non-deterministic</b> collations (created with <span class="lit">deterministic = false</span>) allow case- or accent-insensitive equality. Any pair of strings still compares the same way every time; what is not determined is the result when different strings are equal: <span class="lit">ORDER BY</span> may return <span class="lit">'Hello'</span> and <span class="lit">'hello'</span> in either order from one run to the next, and <span class="lit">DISTINCT</span> may keep either.</li>
     </ul>
@@ -1312,8 +1311,7 @@ LINE 1: SELECT count(*) FROM flag WHERE 1;
     further digits are rounded. A <span class="lit">timestamptz</span> does not remember
     the zone it was entered in: the input is converted to UTC and only that
     instant is stored, then converted back on output according to the
-    session <span class="lit">TimeZone</span>. For a moment in time it is
-    almost always the right choice. Dates, timestamps and intervals also accept
+    session <span class="lit">TimeZone</span>. Dates, timestamps and intervals also accept
     <span class="lit">'infinity'</span> and <span class="lit">'-infinity'</span>, which sort after and
     before every other value. They are stored as the largest and smallest
     values of the underlying integer, which is why the ordinary range
@@ -1321,10 +1319,7 @@ LINE 1: SELECT count(*) FROM flag WHERE 1;
     <p>The offset in a <span class="lit">timetz</span> is a number such as
     <span class="lit">+10</span>, not a zone name: without a date, a zone
     name cannot be turned into an offset, since daylight saving changes it
-    through the year. For a local time that should follow daylight saving
-    (opens at 09:00 in Melbourne), store a <span class="lit">time</span>
-    and the zone name in a <span class="lit">text</span> column, and combine
-    them with a date when an instant is needed.</p>
+    through the year. A local time that follows daylight saving (opens at 09:00 in Melbourne) is a <span class="lit">time</span> plus a zone name; together with a date they give an instant.</p>
     <p>An <span class="lit">interval</span> is not a fixed length of
     time. Its three fields are kept separate, and only the microseconds
     are exact: a month is a calendar month and a day is a calendar day,
@@ -1427,7 +1422,7 @@ SELECT timestamp '2026-03-31' - timestamp '2026-01-31';      -- 59 days
 SELECT age(timestamp '2026-03-31', timestamp '2026-01-31');  -- 2 mons
 
 -- ISO 8601 input (YYYY-MM-DD, YYYY-MM-DD HH:MM:SS+ZZ) means the same
--- under every setting, so use it:
+-- under every setting:
 SELECT date '2025-03-12';                    -- 2025-03-12
 SELECT timestamptz '2025-03-12 09:30:00+10' AT TIME ZONE 'UTC';  -- 2025-03-11 23:30:00
 
@@ -1878,22 +1873,12 @@ SELECT unnest(ARRAY[&#x27;a&#x27;,&#x27;b&#x27;]);
     <p>Two JSON types: <span class="lit">json</span> stores the source text
     verbatim; <span class="lit">jsonb</span> stores a decomposed binary form.
     <span class="lit">jsonb</span> is faster to query, supports indexing, and
-    canonicalises duplicate keys (last-wins) and whitespace. <b>Prefer
-    jsonb.</b></p>
+    canonicalises duplicate keys (last-wins) and whitespace. A value of
+    either type holds any JSON value: an object, an array, or a bare
+    string, number, boolean or null.</p>
     <p><b>Path queries.</b> The operators in the example are good for shallow access
     and containment; for navigating into nested structure with predicates,
-    use the <b>SQL/JSON path</b> language (called <i>jsonpath</i>). Path
-    syntax: <span class="lit">$</span> is the document root,
-    <span class="lit">.<i>key</i></span> descends, <span class="lit">[<i>n</i>]</span>
-    indexes an array, <span class="lit">[*]</span> selects all elements,
-    <span class="lit">**</span> descends recursively, and
-    <span class="lit">? (<i>cond</i>)</span> filters. Functions:
-    <span class="lit">jsonb_path_query</span> (set-returning, one row per
-    match), <span class="lit">jsonb_path_query_first</span>,
-    <span class="lit">jsonb_path_exists</span>,
-    <span class="lit">jsonb_path_match</span>; the two boolean ones have
-    operator forms <span class="lit">@?</span> and
-    <span class="lit">@@</span>. Full coverage in
+    use the <b>SQL/JSON path</b> language (called <i>jsonpath</i>). Full coverage in
     <a class="xref" href="#sql-json-path-queries"></a>.</p>
     <p>For indexing strategies on <span class="lit">jsonb</span>
     (<span class="lit">jsonb_ops</span> vs
@@ -1904,6 +1889,10 @@ SELECT unnest(ARRAY[&#x27;a&#x27;,&#x27;b&#x27;]);
 <div class="pg17-host">
 <pre class="ex"><code class="language-sql">SELECT '{"a":1,"b":[2,3]}'::jsonb;          -- {"a": 1, "b": [2, 3]}
                                             --   canonicalised: spaces added
+-- any JSON value stands on its own, not only objects and arrays:
+SELECT '"abc"'::jsonb, '42'::jsonb, 'null'::jsonb;  -- "abc", 42, null
+SELECT jsonb_typeof('"abc"'), jsonb_typeof('42'),
+       jsonb_typeof('{"a":1}'), jsonb_typeof('[1]'); -- string, number, object, array
 
 -- field / path access:
 SELECT '{"a":1}'::jsonb  -&gt;  'a';           -- 1               (jsonb)
@@ -1959,6 +1948,19 @@ SELECT jsonb_insert('{"a":[1,3]}',
          jsonb         
 -----------------------
  {&quot;a&quot;: 1, &quot;b&quot;: [2, 3]}
+(1 row)
+
+SELECT &#x27;&quot;abc&quot;&#x27;::jsonb, &#x27;42&#x27;::jsonb, &#x27;null&#x27;::jsonb;
+ jsonb | jsonb | jsonb 
+-------+-------+-------
+ &quot;abc&quot; | 42    | null
+(1 row)
+
+SELECT jsonb_typeof(&#x27;&quot;abc&quot;&#x27;), jsonb_typeof(&#x27;42&#x27;),
+       jsonb_typeof(&#x27;{&quot;a&quot;:1}&#x27;), jsonb_typeof(&#x27;[1]&#x27;);
+ jsonb_typeof | jsonb_typeof | jsonb_typeof | jsonb_typeof 
+--------------+--------------+--------------+--------------
+ string       | number       | object       | array
 (1 row)
 
 SELECT &#x27;{&quot;a&quot;:1}&#x27;::jsonb  -&gt;  &#x27;a&#x27;;
@@ -2349,11 +2351,11 @@ ALTER TYPE</pre>
     <span class="lit">gen_random_uuid()</span> returns a <b>v4</b> UUID
     (122 random bits + 6 bits encoding the version / variant) — the
     unguessable, no-coordination kind. <b>v7</b> UUIDs (timestamp +
-    randomness; sortable, better as a primary key) have a built-in
+    randomness; sortable, so new keys sit next to each other in an index) have a built-in
     generator, <span class="lit">uuidv7()</span>, only from PostgreSQL 18;
     on 17 they need an extension.</p>
     <p><span class="lit">bytea</span> is a raw byte string; the
-    <span class="lit">'\x…'</span> hex form is the recommended I/O.</p>
+    <span class="lit">'\x…'</span> hex form is the default output.</p>
     <p>Network types: <span class="lit">inet</span> (host, optional mask),
     <span class="lit">cidr</span> (network, with mask),
     <span class="lit">macaddr</span>, <span class="lit">macaddr8</span>.
@@ -2362,8 +2364,7 @@ ALTER TYPE</pre>
     <p>Geometric: <span class="lit">point</span>, <span class="lit">line</span>,
     <span class="lit">lseg</span>, <span class="lit">box</span>,
     <span class="lit">path</span>, <span class="lit">polygon</span>,
-    <span class="lit">circle</span>. For real GIS work install
-    <b>PostGIS</b> instead.</p>
+    <span class="lit">circle</span>. The PostGIS extension provides full GIS types.</p>
   </div>
   <!-- pg17:wrap -->
 <div class="pg17-host">
@@ -2422,7 +2423,7 @@ SELECT point(1,2) &lt;-&gt; point(4,6);
     function arguments, or return values. Field access uses dotted notation;
     <span class="lit">ROW(…)</span> constructs a value.</p>
     <p>A <b>domain</b> is a base type plus constraints — a named, reusable
-    column constraint. Use sparingly: domains can hide
+    column constraint. Domains can hide
     <span class="lit">NULL</span>-ability and complicate
     <span class="lit">ALTER</span>.</p>
   </div>
@@ -2579,7 +2580,7 @@ SELECT 1 AS &quot;He said &quot;&quot;hi&quot;&quot;&quot;;
     backslash escapes (<span class="lit">\n</span>, <span class="lit">\t</span>,
     <span class="lit">\xHH</span>, <span class="lit">\uXXXX</span>, …).</p>
     <p>A <b>dollar-quoted string</b> <span class="lit">$tag$ … $tag$</span>
-    needs no escaping at all and is preferred for function bodies.</p>
+    needs no escaping at all and is the usual form for function bodies.</p>
     <p>Bit and hexadecimal forms: <span class="lit">B'1011'</span>,
     <span class="lit">X'1FF'</span>. Unicode escapes:
     <span class="lit">U&amp;'\00e9'</span>.</p>
@@ -3192,7 +3193,7 @@ SELECT GREATEST(1, NULL, 3);
     <ul style="margin: 0.4rem 0; padding-left: 1.2rem;">
       <li><span class="lit">CAST(<i>e</i> AS <i>T</i>)</span> — SQL standard.</li>
       <li><span class="lit"><i>e</i>::<i>T</i></span> — Postgres shorthand. Same meaning, easier to read inline.</li>
-      <li><span class="lit"><i>T</i>(<i>e</i>)</span> — function-call form. Only works when the type's <i>canonical</i> name is also a function name (<span class="lit">int4</span>, <span class="lit">int8</span>, <span class="lit">float8</span>, <span class="lit">text</span>, …). The SQL-standard aliases <span class="lit">int</span>, <span class="lit">integer</span>, <span class="lit">bigint</span>, <span class="lit">real</span>, <span class="lit">double precision</span> are <i>not</i> functions, so <span class="lit">int('42')</span> fails. Avoid this form.</li>
+      <li><span class="lit"><i>T</i>(<i>e</i>)</span> — function-call form. Only works when the type's <i>canonical</i> name is also a function name (<span class="lit">int4</span>, <span class="lit">int8</span>, <span class="lit">float8</span>, <span class="lit">text</span>, …). The SQL-standard aliases <span class="lit">int</span>, <span class="lit">integer</span>, <span class="lit">bigint</span>, <span class="lit">real</span>, <span class="lit">double precision</span> are <i>not</i> functions, so <span class="lit">int('42')</span> fails.</li>
     </ul>
     <p>Casts come in three flavours, decided per type pair in
     <span class="lit">pg_cast</span>:</p>
@@ -3442,8 +3443,7 @@ SELECT &#x27;42&#x27;::text::int + 1;
     a <span class="lit">NULL</span>. Following Kleene logic,
     <span class="lit">x &lt;&gt; NULL</span> is <span class="lit">NULL</span>,
     so the conjunction is <span class="lit">NULL</span>, not
-    <span class="lit">true</span> — every row is dropped silently. Use
-    <span class="lit">NOT EXISTS</span> instead, which is null-aware and
+    <span class="lit">true</span> — every row is dropped silently. <span class="lit">NOT EXISTS</span> is null-aware and
     plans as an anti-join.</p>
     <p><b>BETWEEN.</b> <span class="lit">x BETWEEN a AND b</span> is
     <span class="lit">x &gt;= a AND x &lt;= b</span> — inclusive on both
@@ -3467,9 +3467,7 @@ SELECT &#x27;42&#x27;::text::int + 1;
     capture groups as text array), <span class="lit">regexp_matches</span>
     (a set of matches: all of them with the <span class="lit">'g'</span> flag, otherwise only the first), <span class="lit">regexp_replace</span>,
     <span class="lit">regexp_split_to_array</span>,
-    <span class="lit">regexp_split_to_table</span>. Avoid the
-    SQL-standard <span class="lit">SIMILAR TO</span>; it's a confusing
-    LIKE / regex hybrid.</p>
+    <span class="lit">regexp_split_to_table</span>. The SQL-standard <span class="lit">SIMILAR TO</span> is a hybrid of <span class="lit">LIKE</span> and regex syntax.</p>
   </div>
   <!-- pg17:wrap -->
 <div class="pg17-host">
@@ -3785,8 +3783,7 @@ CREATE TABLE</pre>
     auto-incrementing column backed by a sequence; explicit values are rejected
     unless <span class="lit">OVERRIDING SYSTEM VALUE</span> is given.
     <span class="lit">GENERATED BY DEFAULT AS IDENTITY</span> permits explicit
-    insertions but auto-fills when omitted. Identity is preferred over
-    <span class="lit">serial</span> in modern code.</p>
+    insertions but auto-fills when omitted. Identity is the SQL-standard form; <span class="lit">serial</span> is the older Postgres one.</p>
     <p><span class="lit">GENERATED ALWAYS AS (<i>e</i>) STORED</span> defines a
     computed column, evaluated on insert/update and stored. <i>e</i> must be
     immutable and refer only to columns of the same row. Virtual (non-stored)
@@ -5012,8 +5009,7 @@ SELECT o.id, item.value
     Only rows for which the expression is <span class="lit">true</span> are
     kept; <span class="lit">false</span> and <span class="lit">NULL</span> are
     dropped.</p>
-    <p>For null-aware filtering use <span class="lit">IS [NOT] DISTINCT FROM</span>
-    rather than <span class="lit">=</span> / <span class="lit">&lt;&gt;</span>.</p>
+    <p><span class="lit">IS [NOT] DISTINCT FROM</span> is the null-aware form of <span class="lit">=</span> / <span class="lit">&lt;&gt;</span>.</p>
   </div>
   <!-- pg17:wrap -->
 <div class="pg17-host">
@@ -5104,8 +5100,7 @@ SELECT * FROM (VALUES (42), (7), (NULL)) AS t(col)
     multiple groupings in a single pass; <span class="lit">grouping(<i>e</i>)</span>
     distinguishes "subtotal" rows.</p>
     <p><span class="lit">FILTER (WHERE <i>cond</i>)</span> on an aggregate
-    aggregates only matching rows — cleaner than
-    <span class="lit">SUM(CASE WHEN…)</span>.</p>
+    aggregates only matching rows, like <span class="lit">SUM(CASE WHEN…)</span>.</p>
   </div>
   <!-- pg17:wrap -->
 <div class="pg17-host">
@@ -5301,8 +5296,7 @@ SELECT DISTINCT ON (customer)
     additional rows tied with the last by the <span class="lit">ORDER BY</span>
     keys.</p>
     <p><b>Keyset pagination</b> (using a <span class="lit">WHERE</span>
-    cursor) is generally preferred over large
-    <span class="lit">OFFSET</span>s — with an index on the sort keys it stays O(log n) per page.</p>
+    cursor) stays O(log n) per page with an index on the sort keys; a large <span class="lit">OFFSET</span> reads and discards every skipped row.</p>
   </div>
   <!-- pg17:wrap -->
 <div class="pg17-host">
@@ -5412,8 +5406,7 @@ SELECT * FROM orders
     <span class="lit">ALL</span> to keep them. <span class="lit">UNION ALL</span>
     is materially cheaper than <span class="lit">UNION</span>.</p>
     <p>Precedence: <span class="lit">INTERSECT</span> binds tighter than
-    <span class="lit">UNION</span>/<span class="lit">EXCEPT</span>. Parenthesise
-    when in doubt. <span class="lit">ORDER BY</span> at the bottom orders the
+    <span class="lit">UNION</span>/<span class="lit">EXCEPT</span>. <span class="lit">ORDER BY</span> at the bottom orders the
     combined result.</p>
   </div>
   <!-- pg17:wrap -->
@@ -5480,8 +5473,7 @@ SELECT id FROM c;
     <p>A <i>correlated</i> subquery references columns of the outer query;
     re-evaluated per outer row. <span class="lit">EXISTS</span> short-circuits
     on the first row found.</p>
-    <p><b>Idiom</b>: prefer <span class="lit">NOT EXISTS</span> to
-    <span class="lit">NOT IN</span> for "anti-join" — it's correctly null-aware
+    <p><b>Idiom</b>: for an "anti-join", <span class="lit">NOT EXISTS</span> differs from <span class="lit">NOT IN</span> in being correctly null-aware
     and the planner often picks an anti-join plan.</p>
   </div>
   <!-- pg17:wrap -->
@@ -5772,8 +5764,7 @@ WITH snap AS MATERIALIZED (
     starting from <i>base</i>, <i>step</i> is repeatedly evaluated until it
     yields no new rows. Each iteration sees the previous iteration's
     rows (not the cumulative result), so the query is bottom-up.</p>
-    <p>Add a depth counter and a <span class="lit">WHERE depth &lt; <i>n</i></span>
-    guard to bound infinite or pathological graphs.</p>
+    <p>A depth counter with a <span class="lit">WHERE depth &lt; n</span> guard bounds infinite or pathological graphs.</p>
   </div>
   <!-- pg17:wrap -->
 <div class="pg17-host">
@@ -6454,10 +6445,7 @@ INSERT 0 1</pre>
     rows of <span class="lit">B</span> matching a single row of
     <span class="lit">A</span>, PostgreSQL applies values from
     <i>one</i> of them, picked by internal scan/join order — no warning,
-    no error, and the choice can flip on a plan change. Always make
-    <span class="lit">B</span> produce <b>at most one row per target row
-    of A</b> (pre-aggregate with <span class="lit">DISTINCT ON</span>,
-    <span class="lit">GROUP BY</span>, or a window function). See the
+    no error, and the choice can flip on a plan change. The result is determined only when <span class="lit">B</span> produces at most one row per target row of <span class="lit">A</span> (pre-aggregating with <span class="lit">DISTINCT ON</span>, <span class="lit">GROUP BY</span>, or a window function ensures it). See the
     pitfall example below.</p>
     <p>Multi-column update via row form:
     <span class="lit">SET (a,b) = (1,2)</span>, or
@@ -6612,9 +6600,7 @@ SELECT DISTINCT customer, tier
     <p><span class="lit">DELETE FROM <i>tbl</i> [USING <i>tbls</i>] [WHERE
     <i>cond</i>] [RETURNING …]</span>. <span class="lit">USING</span> is the
     delete equivalent of <span class="lit">UPDATE … FROM</span>.</p>
-    <p>Dead rows are not immediately freed — autovacuum reclaims them. For a
-    bulk delete on a large table, prefer <span class="lit">TRUNCATE</span> or a
-    partition swap.</p>
+    <p>Dead rows are not immediately freed — autovacuum reclaims them. <span class="lit">TRUNCATE</span> and dropping a partition remove rows without leaving dead ones.</p>
   </div>
   <!-- pg17:wrap -->
 <div class="pg17-host">
@@ -6699,9 +6685,7 @@ DELETE 1</pre>
     Each target row may be matched by at most one source row: if several
     source rows hit the same target row, it is an error
     (<span class="lit">ON CONFLICT DO UPDATE</span> has the same restriction).</p>
-    <p>Choose <span class="lit">INSERT … ON CONFLICT</span> for simple upserts;
-    <span class="lit">MERGE</span> when you need conditional update/delete or
-    multiple action branches.</p>
+    <p><span class="lit">INSERT … ON CONFLICT</span> covers simple upserts; <span class="lit">MERGE</span> adds conditional update/delete and multiple action branches.</p>
   </div>
   <!-- pg17:wrap -->
 <div class="pg17-host">
@@ -6930,7 +6914,7 @@ SELECT lp, lp_off, lp_len
     creates a new tuple at a new ctid, even when nothing else on the page
     changed; <span class="lit">VACUUM</span> can reclaim a tuple's slot
     and put a new tuple there later. So ctids are an internal address,
-    not an identifier — never store one as a foreign key.</p>
+    not an identifier: a stored ctid stops pointing at its row.</p>
     <p>A <b>HOT</b> (Heap-Only Tuple) update is the cheap case: if the
     new tuple fits on the same page <i>and</i> none of the indexed
     columns changed (columns covered only by BRIN indexes don't count),
@@ -7089,10 +7073,10 @@ SELECT lp, t_xmin, t_xmax, t_ctid, t_infomask
 <h3>Index kinds</h3>
 <div class="pair">
   <div class="text">
-    <p>Five access methods worth knowing. Choose by data and operator:</p>
+    <p>Five access methods, differing in the data and operators they serve:</p>
     <table class="grid">
       <tr><th>AM</th><th>Full name</th><th>Best for</th></tr>
-      <tr><td><b>btree</b></td><td>B+ tree</td><td>=, &lt;, &gt;, BETWEEN, ORDER BY — the default; nearly always right.</td></tr>
+      <tr><td><b>btree</b></td><td>B+ tree</td><td>=, &lt;, &gt;, BETWEEN, <span class="lit">ORDER BY</span> — the default.</td></tr>
       <tr><td><b>gin</b></td><td>Generalized Inverted iNdex</td><td>"contains" — arrays, jsonb, full-text, trigram.</td></tr>
       <tr><td><b>gist</b></td><td>Generalized Search Tree</td><td>geometric, range overlap, full-text, KNN.</td></tr>
       <tr><td><b>spgist</b></td><td>Space-Partitioned GiST</td><td>partitioned/space-divided data (quad / k-d trees, radix tries).</td></tr>
@@ -7225,8 +7209,7 @@ CREATE INDEX</pre>
       cost is proportional to child table size, not to the number of
       cascaded rows.</li>
     </ul>
-    <p>Fix it manually with <span class="lit">CREATE INDEX ON <i>child</i>
-    (<i>fk_col</i>)</span>. There is no built-in linter; the canonical
+    <p>An index on the child column, <span class="lit">CREATE INDEX ON child (fk_col)</span>, removes all three. There is no built-in linter; the canonical
     audit is the catalog query opposite.</p>
   </div>
   <!-- pg17:wrap -->
@@ -7370,8 +7353,7 @@ HINT:  You can drop constraint customer_pkey on table customer instead.</pre>
       Cheap; degrades gracefully as data drifts out of order.</li>
       <li><i>minmax_multi</i> — same idea but stores <i>several disjoint
       sub-ranges</i> per block-range, so a single outlier doesn't make the
-      summary cover everything. The right choice when the column is
-      <i>almost</i> ordered.</li>
+      summary cover everything. Suits a column that is almost ordered.</li>
       <li><i>bloom</i> — a bloom filter per range, supporting
       <b>equality only</b>. Lets BRIN handle un-clustered columns where
       minmax would be useless (e.g. a status code or hash).</li>
@@ -7386,26 +7368,21 @@ HINT:  You can drop constraint customer_pkey on table customer instead.</pre>
       <span class="lit">&lt;&lt;</span> / <span class="lit">&gt;&gt;</span> —
       not scalar <span class="lit">&lt;</span> / <span class="lit">&gt;</span>
       on the values inside.
-      Use when "do the shapes overlap?" is the natural question, not
+      Fits when "do the shapes overlap?" is the natural question, not
       "where is this scalar in a range?"</li>
     </ul>
     <p><b>Multiple columns are fine.</b> A multi-column BRIN keeps an
     independent summary per column inside each block-range; either column
     can drive pruning. (Unlike btree, column order doesn't matter — there
     is no left-prefix rule.)</p>
-    <p><b>Tuning.</b> <span class="lit">pages_per_range</span> is the only
-    knob you'll touch in practice. Smaller → bigger index, finer pruning;
-    larger → tinier index, looser pruning. Default 128 is fine for a few
-    hundred MB → tens of GB tables.</p>
+    <p><b>Tuning.</b> <span class="lit">pages_per_range</span> is the main tuning parameter. Smaller → bigger index, finer pruning; larger → tinier index, looser pruning.</p>
     <p><b>Clustering.</b> PostgreSQL has <i>no clustered index</i> in the
     SQL Server / InnoDB sense — the table itself is always a heap; indexes
     point at it via TIDs but never <i>are</i> the table. The
     <span class="lit">CLUSTER <i>tbl</i> USING <i>idx</i></span> command
     physically reorders the heap to match an index, but it is
     <b>one-shot</b>: subsequent inserts and updates go wherever there is
-    free space, with no regard to the index order. Autovacuum doesn't re-cluster. So in practice you don't
-    cluster — you arrange for inserts to arrive in order (which they
-    naturally are for timestamps), and BRIN does the rest.</p>
+    free space, with no regard to the index order. Autovacuum doesn't re-cluster. Rows inserted in order (as timestamps naturally are) stay in order without it, which is what BRIN relies on.</p>
     <p><b>Best for:</b> very large tables whose indexed column is
     approximately <i>sorted on disk</i> — append-mostly time series
     (timestamps, log sequence numbers), ETL'd dimensional fact
@@ -7747,9 +7724,7 @@ CLUSTER</pre>
     <span class="lit">=</span>, <span class="lit">&lt;</span>,
     <span class="lit">&gt;</span>, <span class="lit">BETWEEN</span>,
     <span class="lit">ORDER BY</span>, merge joins, and uniqueness
-    constraints. The default; almost always the right choice unless
-    the column is a structured type or the workload calls for one of
-    the other AMs.</p>
+    constraints. The default access method.</p>
   </div>
   <pre class="diagram">              ┌─────────────────────────┐
               │  root      [ 40 │ 80 ]  │     ← separator keys
@@ -7946,8 +7921,7 @@ An exact-match lookup follows one root→leaf path; no overlap.</pre>
     <p><b>When it doesn't help.</b> If one of the indexes already produces
     a tiny bitmap, the planner just uses it directly. If the predicates
     are correlated (every customer has events at every timestamp), the
-    intersection isn't smaller than the inputs. Always check the actual
-    plan with <span class="lit">EXPLAIN</span> rather than assuming.</p>
+    intersection isn't smaller than the inputs. <span class="lit">EXPLAIN</span> shows which plan was chosen.</p>
     <p><b>Best for:</b> multi-predicate queries where no single index
     is selective enough on its own — typically one BRIN-friendly
     column (clustered on disk) AND one btree-friendly column
@@ -8056,15 +8030,9 @@ SELECT count(*) FROM evt
       <li><b><span class="lit">jsonb_ops</span></b> (the default) — indexes every key and every leaf value as separate entries. Bigger on disk, but supports the full operator set: <span class="lit">@&gt;</span>, <span class="lit">?</span>, <span class="lit">?|</span>, <span class="lit">?&amp;</span>, <span class="lit">@@</span>, <span class="lit">@?</span>.</li>
       <li><b><span class="lit">jsonb_path_ops</span></b> — indexes complete paths-plus-values as single entries. Smaller and faster for containment, but supports only <span class="lit">@&gt;</span>, <span class="lit">@@</span>, <span class="lit">@?</span> — no key-existence operators.</li>
     </ul>
-    <p>Pick <span class="lit">jsonb_path_ops</span> when containment
-    (<span class="lit">@&gt;</span>) is your main access pattern; the default
-    <span class="lit">jsonb_ops</span> if you also need key-existence
-    checks (<span class="lit">?</span> and friends).</p>
+    <p><span class="lit">jsonb_path_ops</span> suits workloads dominated by containment (<span class="lit">@&gt;</span>); key-existence checks (<span class="lit">?</span> and friends) need the default <span class="lit">jsonb_ops</span>.</p>
     <p>Either way, GIN inserts and updates are slower than btree's because
-    every distinct token in the new value triggers an index write. For
-    write-heavy tables, set
-    <span class="lit">fastupdate = on</span> (the default) so GIN buffers
-    pending entries in a side list and flushes them on a threshold or by
+    every distinct token in the new value triggers an index write. With <span class="lit">fastupdate = on</span> (the default) GIN buffers pending entries in a side list and flushes them on a threshold or by
     autovacuum — bursts stay cheap, search may need to scan the pending
     list.</p>
   </div>
@@ -8142,8 +8110,7 @@ ALTER INDEX</pre>
 <div class="pair">
   <div class="text">
     <p>A <b>partial</b> index has a <span class="lit">WHERE</span> predicate;
-    only rows satisfying it are indexed. Smaller, faster — and indispensable
-    for "active = true" patterns.</p>
+    only rows satisfying it are indexed. Smaller, faster — the usual fit for "active = true" patterns.</p>
     <p>An <b>expression</b> index indexes the result of an expression (typically a function call); every
     function in it must be <span class="lit">IMMUTABLE</span>.</p>
     <p>A <b>covering</b> index adds non-key columns via
@@ -8205,10 +8172,8 @@ CREATE INDEX</pre>
     <p><span class="lit">CONCURRENTLY</span> builds an index without blocking
     writes — at the cost of two table scans and the inability to run inside a
     transaction. On failure the index is left
-    <span class="lit">INVALID</span>; drop and retry. Use
-    <span class="lit">DROP INDEX CONCURRENTLY</span> for the symmetric drop.</p>
-    <p>For huge tables, this is the only acceptable way to add an index in
-    production.</p>
+    <span class="lit">INVALID</span> and has to be dropped before a retry. <span class="lit">DROP INDEX CONCURRENTLY</span> is the symmetric drop.</p>
+    <p>A plain <span class="lit">CREATE INDEX</span> blocks writes to the table for the whole build.</p>
   </div>
   <!-- pg17:wrap -->
 <div class="pg17-host">
@@ -8254,8 +8219,7 @@ DROP INDEX</pre>
     <span class="lit">COMMIT</span> or <span class="lit">ROLLBACK</span>.
     Outside an explicit block, every statement is its own transaction
     (autocommit).</p>
-    <p>Almost everything is transactional, including DDL (a key advantage over
-    MySQL): <span class="lit">CREATE TABLE</span> rolls back. The few
+    <p>Almost everything is transactional, including DDL (unlike MySQL): <span class="lit">CREATE TABLE</span> rolls back. The few
     exceptions include <span class="lit">CREATE</span>/<span class="lit">DROP DATABASE</span>,
     <span class="lit">CREATE</span>/<span class="lit">DROP TABLESPACE</span>,
     <span class="lit">CREATE INDEX CONCURRENTLY</span>,
@@ -8348,7 +8312,7 @@ COMMIT</pre>
     active subtransactions the cache <i>overflows</i>: snapshot checks
     fall back to the on-disk <span class="lit">pg_subtrans</span> SLRU and
     slow down concurrent sessions, not just the one doing the nesting.
-    Avoid loops that <span class="lit">SAVEPOINT</span> per row.</p>
+    A loop that sets a <span class="lit">SAVEPOINT</span> per row can reach that limit.</p>
   </div>
   <!-- pg17:wrap -->
 <div class="pg17-host">
@@ -8479,8 +8443,7 @@ ROLLBACK</pre>
     <i>anomalies</i> a transaction may observe. The SQL standard names three
     (the fourth below, the serialization anomaly, is the Postgres
     documentation's addition). Postgres is <i>stronger</i> than the standard requires, so its
-    real behaviour is best read off the matrix below rather than from the
-    standard's definitions.</p>
+    real behaviour is given by the matrix below, not by the standard's definitions.</p>
     <ul style="margin: 0.4rem 0; padding-left: 1.2rem;">
       <li><b>Dirty read</b> — you see another transaction's <i>uncommitted</i> changes. Postgres <i>never</i> permits this.</li>
       <li><b>Non-repeatable read</b> — you re-read a row and its value changed (another transaction committed an <span class="lit">UPDATE</span> in between).</li>
@@ -8597,8 +8560,7 @@ COMMIT</pre>
     <p>The protection holds only because the read and the write are one
     statement. A <span class="lit">SELECT</span> into the application followed
     by an <span class="lit">UPDATE</span> to a literal <i>is</i> exposed to lost
-    updates here — guard it with <span class="lit">FOR UPDATE</span> or a higher
-    level.</p>
+    updates here; <span class="lit">FOR UPDATE</span> or a higher level closes the gap.</p>
   </div>
   <pre class="ex" data-check="skip"><code class="language-sql">-- acct(id, bal): row 1 starts at 100.
 -- A and B are two concurrent sessions.
@@ -8678,8 +8640,7 @@ B: ROLLBACK;        -- application retries
     <span class="lit">SERIALIZABLE</span> (a concurrent
     <span class="lit">READ COMMITTED</span> transaction is not tracked and can
     still break the invariant); every transaction needs a <b>retry loop</b> on
-    <span class="lit">40001</span>; and transactions should be kept short, since
-    long ones inflate the dependency graph and cause more aborts for everyone.</p>
+    <span class="lit">40001</span>; and long transactions inflate the dependency graph and cause more aborts for everyone.</p>
   </div>
   <pre class="ex" data-check="skip"><code class="language-sql">-- doctors(name, on_call): Alice, Bob both true.
 -- Invariant: at least one doctor on call.
@@ -8710,29 +8671,21 @@ B: COMMIT;
 
 <div class="pair">
   <div class="text">
-    <p><b>Choosing a level.</b> Default to <span class="lit">READ
-    COMMITTED</span>; most CRUD over independent rows is safe there, and a
-    single-statement <span class="lit">UPDATE</span> is already
-    lost-update-safe. Reach for stronger guarantees only when a cross-row
-    <i>invariant</i> is at stake:</p>
+    <p><b>Choosing a level.</b> Most CRUD over independent rows is safe at <span class="lit">READ COMMITTED</span>, and a single-statement <span class="lit">UPDATE</span> is already lost-update-safe. Stronger guarantees matter when a cross-row invariant is at stake:</p>
     <ul style="margin: 0.4rem 0; padding-left: 1.2rem;">
-      <li>If you know exactly <i>which rows</i> the decision depends on and they
-      already exist, lock them with <span class="lit">SELECT … FOR UPDATE</span>
-      — this materialises the otherwise-invisible read/write dependency as a
+      <li>When the rows the decision depends on are known and already exist, <span class="lit">SELECT … FOR UPDATE</span> on them materialises the otherwise-invisible read/write dependency as a
       real row-lock conflict, fixing write skew even at
       <span class="lit">REPEATABLE READ</span> (the second transaction blocks,
-      then gets <span class="lit">40001</span>). Lock the rows you <i>read to
-      decide</i>, not just the rows you write — miss one and the skew returns.</li>
+      then gets <span class="lit">40001</span>). The lock has to cover the rows read to decide, not just the rows written — miss one and the skew returns.</li>
       <li>If the decision set is hard to identify, or depends on rows that do
       not yet exist (a phantom — "no booking overlaps this slot"), there is no
-      row to lock; use <span class="lit">SERIALIZABLE</span>, whose predicate
-      locks cover that gap.</li>
+      row to lock; the predicate locks of <span class="lit">SERIALIZABLE</span> cover that gap.</li>
     </ul>
     <p>SSI is optimistic — it never blocks reads, but under contention it
     aborts. Both serialization failures (<span class="lit">40001</span>) and
     deadlocks (<span class="lit">40P01</span>, which can occur at <i>any</i>
     level) mean the same thing to the application: the transaction was rolled
-    back for a concurrency reason — <b>retry it</b>.</p>
+    back for a concurrency reason and can be retried.</p>
   </div>
   <pre class="ex" data-check="skip"><code class="language-sql">-- Write-skew fix without SERIALIZABLE:
 -- lock the decision rows at REPEATABLE READ.
@@ -8852,8 +8805,7 @@ SELECT id, payload
     <span class="lit">locktype = 'advisory'</span>.</p>
     <p><b>Pitfall</b> with PgBouncer in <i>transaction</i> pooling mode:
     session-scoped advisory locks may end up on a backend the next query
-    won't reuse — the lock leaks until the backend dies. Always use the
-    <span class="lit">_xact_</span> variants behind transaction pooling.</p>
+    won't reuse — the lock leaks until the backend dies. The <span class="lit">_xact_</span> variants are not affected.</p>
   </div>
   <!-- pg17:wrap -->
 <div class="pg17-host">
@@ -9046,9 +8998,7 @@ DETAIL:  Failing row contains (3, 2, 0.00, closed, 2026-04-20 09:15:00+00, null,
     <span class="lit">REFRESH MATERIALIZED VIEW</span>; this rebuilds it.
     <span class="lit">CONCURRENTLY</span> avoids blocking concurrent reads but
     requires a unique index on the view.</p>
-    <p>Materialized views cannot be incrementally updated by the engine; if
-    you need that, schedule periodic <span class="lit">REFRESH</span>, write
-    triggers on base tables, or use an extension (e.g. <i>pg_ivm</i>).</p>
+    <p>Materialized views cannot be incrementally updated by the engine; the alternatives are a periodic <span class="lit">REFRESH</span>, triggers on base tables, or an extension (e.g. <span class="lit">pg_ivm</span>).</p>
   </div>
   <!-- pg17:wrap -->
 <div class="pg17-host">
@@ -9384,12 +9334,10 @@ DO</pre>
     <p>Exception handlers in <span class="lit">EXCEPTION WHEN</span> match
     <span class="lit">SQLSTATE</span>s by name (e.g.
     <span class="lit">unique_violation</span>) or class
-    (<span class="lit">data_exception</span>); use
-    <span class="lit">OTHERS</span> sparingly. Inside a handler the
+    (<span class="lit">data_exception</span>); <span class="lit">OTHERS</span> matches nearly every error. Inside a handler the
     transaction's effects since the enclosing block are already rolled back —
     PL/pgSQL wraps each block that has an <span class="lit">EXCEPTION</span> clause in an implicit savepoint.</p>
-    <p>Cost: that implicit savepoint is non-trivial; do not put exception
-    blocks inside hot loops.</p>
+    <p>Cost: that implicit savepoint is non-trivial, which shows when an exception block sits inside a hot loop.</p>
   </div>
   <!-- pg17:wrap -->
 <div class="pg17-host">
@@ -9468,8 +9416,7 @@ CONTEXT:  PL/pgSQL function add_tag(text) line 4 at RAISE</pre>
     issue <span class="lit">COMMIT</span> and <span class="lit">ROLLBACK</span>.
     Functions cannot, because they always run inside the caller's
     transaction.</p>
-    <p>Use a procedure for batch jobs that must commit periodically; use a
-    function for everything else.</p>
+    <p>A batch job that must commit periodically therefore needs a procedure.</p>
   </div>
   <!-- pg17:wrap -->
 <div class="pg17-host">
@@ -9758,7 +9705,7 @@ SELECT id, before, after FROM audit;
     <p>An <span class="lit">INSTEAD OF</span> trigger replaces the operation
     on a view with custom code — the usual way to make a complex view
     writable.</p>
-    <p>For simple cases, prefer auto-updatable views (<a class="xref" href="#views"></a>); they require no
+    <p>Simple views are auto-updatable (<a class="xref" href="#views"></a>); they require no
     trigger and behave more naturally with <span class="lit">RETURNING</span>.</p>
   </div>
   <!-- pg17:wrap -->
@@ -10090,16 +10037,12 @@ SELECT extname, extversion FROM pg_extension;
     <p><span class="lit">EXPLAIN <i>Q</i></span> shows the planned execution
     tree without running it. Each node reports estimated rows and cost (in
     abstract units). <span class="lit">EXPLAIN ANALYZE</span> actually runs
-    the query and shows real timings and row counts — beware: side-effecting
-    statements (INSERT/UPDATE/DELETE) execute. Wrap in
-    <span class="lit">BEGIN; … ROLLBACK;</span> to undo.</p>
+    the query and shows real timings and row counts; side-effecting statements (INSERT/UPDATE/DELETE) really execute, and wrapping in <span class="lit">BEGIN; … ROLLBACK;</span> undoes them.</p>
     <p>Useful options: <span class="lit">BUFFERS</span> (I/O),
     <span class="lit">VERBOSE</span> (output column lists),
     <span class="lit">SETTINGS</span> (non-default planner-related GUCs),
     <span class="lit">FORMAT JSON|YAML|XML</span> (machine readable).</p>
-    <p>Look for: large mismatches between <i>estimated</i> and <i>actual</i>
-    rows (stale stats — run <span class="lit">ANALYZE</span>); sequential
-    scans on big tables that should be index scans; nested-loop joins driven
+    <p>Signs of trouble: large mismatches between estimated and actual rows (stale statistics, which <span class="lit">ANALYZE</span> refreshes); sequential scans on big tables that keep few rows; nested-loop joins driven
     by huge outer sides; spills to disk in sorts and hashes.</p>
   </div>
   <!-- pg17:wrap -->
@@ -10224,7 +10167,7 @@ ROLLBACK</pre>
     on skewed columns with <span class="lit">ALTER TABLE … ALTER COLUMN …
     SET STATISTICS <i>n</i></span>.</p>
     <p><span class="lit">CREATE STATISTICS</span> captures column dependencies
-    (functional, n-distinct, MCV) — essential when the planner badly
+    (functional, n-distinct, MCV), which help when the planner badly
     misestimates filters or groupings that involve correlated columns
     (it does not improve join estimates).</p>
   </div>
@@ -10344,8 +10287,7 @@ ANALYZE</pre>
     table but generally does not return it to the OS (only trailing empty
     pages are given back).
     <span class="lit">VACUUM FULL</span> rewrites the table completely,
-    reclaiming disk but taking <span class="lit">ACCESS EXCLUSIVE</span>; use
-    sparingly. <span class="lit">pg_repack</span> (extension) does the same
+    reclaiming disk but taking <span class="lit">ACCESS EXCLUSIVE</span>. <span class="lit">pg_repack</span> (extension) does the same
     online.</p>
     <p><span class="lit">VACUUM</span> is a <b>top-level command</b>:
     it cannot run inside a transaction block. Issuing
@@ -10488,15 +10430,13 @@ SELECT * FROM pg_stat_progress_vacuum;
     autovacuum_vacuum_insert_scale_factor × rows</span> (default 1000 +
     0.2×rows), so insert-only tables are frozen too. Analyze threshold uses
     <span class="lit">autovacuum_analyze_*</span> equivalents (default 10%).</p>
-    <p>Tune per-table for hot tables: lower
-    <span class="lit">scale_factor</span> on a write-heavy queue table so
-    vacuum runs more often;
+    <p>The settings can be changed per table: a lower <span class="lit">scale_factor</span> on a write-heavy queue table makes vacuum run more often;
     <span class="lit">autovacuum_vacuum_cost_limit</span> and <span class="lit">autovacuum_vacuum_cost_delay</span> control how aggressively a
     worker uses I/O.</p>
     <p>Autovacuum can be switched off cluster-wide
     (<span class="lit">autovacuum = off</span>) or per table
     (<span class="lit">autovacuum_enabled = false</span>), but anti-wraparound
-    vacuums are launched regardless; turning it off is rarely correct.</p>
+    vacuums are launched regardless.</p>
   </div>
   <!-- pg17:wrap -->
 <div class="pg17-host">
@@ -10600,8 +10540,7 @@ SELECT pid, datname, query, state, wait_event_type, wait_event
     <p><b>Bloat</b> is the difference between a table's actual size and the
     size it would be if compactly packed. It comes from update/delete churn
     when vacuum can't keep up — usually because a long-running transaction
-    holds back the global xmin, preventing dead-row removal. The fix is
-    almost always to find the long transaction, not to vacuum harder.</p>
+    holds back the global xmin, preventing dead-row removal. While that transaction stays open, no amount of vacuuming removes the rows.</p>
     <p><b>Anti-wraparound</b> autovacuum: when a table's oldest
     <span class="lit">xmin</span> approaches
     <span class="lit">autovacuum_freeze_max_age</span> (200 M XIDs by
@@ -10778,10 +10717,7 @@ SELECT schemaname, tablename,
       "still referenced" while children exist). The internal delete does
       not run the <span class="lit">ON DELETE</span> action.</li>
     </ul>
-    <p>There is no option to disable row movement in core Postgres; if
-    you need to forbid partition-key UPDATEs, write a
-    <span class="lit">BEFORE UPDATE</span> trigger that raises when the
-    key changes.</p>
+    <p>There is no option to disable row movement in core Postgres; a <span class="lit">BEFORE UPDATE</span> trigger that raises when the key changes is the way to forbid partition-key <span class="lit">UPDATE</span>s.</p>
   </div>
   <!-- pg17:wrap -->
 <div class="pg17-host">
@@ -10845,8 +10781,7 @@ CREATE TABLE</pre>
     <span class="lit">WHERE</span>, the planner scans every partition.</p>
     <p>A <b>default partition</b> catches rows that match no other partition.
     Adding a new partition fails if the default already contains rows that
-    would belong in it; detach the default first or use
-    <span class="lit">ATTACH PARTITION</span> with care.</p>
+    would belong in it; those rows have to be moved out first.</p>
     <p><span class="lit">ATTACH PARTITION</span> takes an existing table and
     makes it a partition (after a check or with a matching constraint to
     avoid scanning); <span class="lit">DETACH PARTITION CONCURRENTLY</span>
@@ -10929,7 +10864,7 @@ CREATE TABLE</pre>
       <li><span class="lit">to_tsquery</span> — strict, takes operator syntax (<span class="lit">&amp;</span>, <span class="lit">|</span>, <span class="lit">!</span>, <span class="lit">&lt;-&gt;</span> phrase).</li>
       <li><span class="lit">plainto_tsquery</span> — words AND-ed.</li>
       <li><span class="lit">phraseto_tsquery</span> — words required adjacent.</li>
-      <li><span class="lit">websearch_to_tsquery</span> — Google-style ("quoted phrase", <span class="lit">-exclude</span>, <span class="lit">OR</span>). Most user-friendly.</li>
+      <li><span class="lit">websearch_to_tsquery</span> — Google-style ("quoted phrase", <span class="lit">-exclude</span>, <span class="lit">OR</span>).</li>
     </ul>
   </div>
   <!-- pg17:wrap -->
@@ -11153,9 +11088,7 @@ SELECT * FROM ext.sales WHERE region = 'EU';
     are restored with <span class="lit">psql</span>.</p>
     <p><span class="lit">pg_dumpall</span> additionally dumps cluster-wide
     objects (roles, tablespaces) — needed for a full cluster restore.</p>
-    <p>Logical dumps are not suitable for very large databases; use physical
-    backup with <span class="lit">pg_basebackup</span> + WAL archiving for
-    those.</p>
+    <p>Logical dumps are slow to take and to restore on very large databases; physical backup with <span class="lit">pg_basebackup</span> + WAL archiving scales further.</p>
   </div>
   <pre class="ex" data-check="skip"><code class="language-sql">-- shell, not SQL:
 $ pg_dump -Fc -f db.dump mydb              # custom format
@@ -11239,10 +11172,9 @@ SELECT pg_current_wal_lsn(),
     target have its own indexes and writes. Slower and lower-throughput
     than streaming.</p>
     <p>Both rely on WAL. A <b>replication slot</b> (required for logical
-    replication, recommended for streaming) prevents the
+    replication, optional for streaming) prevents the
     primary from recycling WAL the consumer hasn't processed. An abandoned
-    slot can fill the disk — monitor
-    <span class="lit">pg_replication_slots</span>.</p>
+    slot can fill the disk; <span class="lit">pg_replication_slots</span> lists every slot.</p>
   </div>
   <pre class="ex" data-check="skip"><code class="language-sql">-- streaming, primary side (postgresql.conf):
 wal_level = replica
@@ -11312,12 +11244,10 @@ SELECT * FROM pg_replication_slots;       -- watch for stale slots</code></pre>
     recently produced <i>in this session</i>;
     <span class="lit">setval('s', n)</span> resets the counter.</p>
     <p><span class="lit">GENERATED … AS IDENTITY</span> creates and owns a
-    sequence behind the scenes; you almost never need
-    <span class="lit">CREATE SEQUENCE</span> directly. The legacy
+    sequence behind the scenes, so <span class="lit">CREATE SEQUENCE</span> is rarely written directly. The legacy
     <span class="lit">serial</span> pseudo-type does much the same (its sequence is
     owned by the column too), but more loosely: the default can be dropped
-    or overridden, and the sequence's privileges are managed separately —
-    prefer identity columns.</p>
+    or overridden, and the sequence's privileges are managed separately.</p>
     <p>Sequences are <i>not</i> transactional: a rolled-back
     <span class="lit">INSERT</span> still consumes the value. Gaps in
     <span class="lit">id</span> columns are normal and unavoidable.</p>
@@ -11329,13 +11259,9 @@ SELECT * FROM pg_replication_slots;       -- watch for stale slots</code></pre>
     with <span class="lit">ERROR: nextval: reached maximum value of sequence
     "<i>s</i>" (<i>max</i>)</span>; subsequent <span class="lit">INSERT</span>s using it
     all fail. With <span class="lit">CYCLE</span> the sequence wraps to the
-    other end — almost never what you want for identity columns, since
-    you'll collide with old ids.
+    other end; on an identity column the new values then collide with old ids.
     A <span class="lit">bigint</span> sequence at one billion inserts per
-    second takes ~292 years to overflow, so it's a non-issue;
-    <span class="lit">integer</span> (~2.1 billion) is reachable in busy
-    systems and widening to <span class="lit">bigint</span> later requires
-    a table rewrite. Pick <span class="lit">bigint</span> up front.</p>
+    second takes ~292 years to overflow; <span class="lit">integer</span> (~2.1 billion) is reachable in busy systems, and widening to <span class="lit">bigint</span> later requires a table rewrite.</p>
     <p><b>CACHE n.</b> Default 1 — every <span class="lit">nextval</span>
     round-trips to the shared sequence object, under a lock. (WAL is
     already amortised: one record pre-logs 32 values, which is also why a
@@ -11345,8 +11271,7 @@ SELECT * FROM pg_replication_slots;       -- watch for stale slots</code></pre>
     front and hands them out from local memory; only every n-th call
     touches the shared object, cutting lock contention by that factor. Cost: bigger gaps. Backends hold independent,
     interleaved ranges; values still in a backend's cache when it
-    disconnects or crashes are lost forever. Bump to 32 or 100 on a hot
-    insert path; leave 1 elsewhere.</p>
+    disconnects or crashes are lost forever.</p>
   </div>
   <!-- pg17:wrap -->
 <div class="pg17-host">
@@ -11511,8 +11436,7 @@ COMMIT</pre>
     transaction are coalesced.</p>
     <p>Common use: triggers fire <span class="lit">NOTIFY</span> on row
     changes; an application listener consumes them and refreshes a cache or
-    pushes to clients. For bigger payloads, store in a table and notify with
-    just an id.</p>
+    pushes to clients. Bigger payloads are usually stored in a table, with only an id sent in the notification.</p>
   </div>
   <!-- pg17:wrap -->
 <div class="pg17-host">
@@ -11884,15 +11808,15 @@ SELECT name, setting, unit, source, context
   <div class="text">
     <p><b>Memory</b></p>
     <ul style="margin: 0.4rem 0; padding-left: 1.2rem;">
-      <li><span class="lit">shared_buffers</span> — page cache. Rule of thumb: 25% of RAM, ≤ 8 GB on most workloads. Restart.</li>
-      <li><span class="lit">work_mem</span> — per <i>operation</i> (sort, hash); a single query can use many multiples. Default 4 MB; bump for analytics.</li>
-      <li><span class="lit">maintenance_work_mem</span> — used by VACUUM, CREATE INDEX. 256 MB+ on big systems.</li>
-      <li><span class="lit">effective_cache_size</span> — <i>planner</i> hint of OS cache size; doesn't allocate. Set to ~75% of RAM.</li>
+      <li><span class="lit">shared_buffers</span> — page cache. Default 128 MB; commonly set to about 25% of RAM. Restart.</li>
+      <li><span class="lit">work_mem</span> — per <i>operation</i> (sort, hash); a single query can use many multiples. Default 4 MB.</li>
+      <li><span class="lit">maintenance_work_mem</span> — used by VACUUM, CREATE INDEX. Default 64 MB.</li>
+      <li><span class="lit">effective_cache_size</span> — <i>planner</i> hint of OS cache size; doesn't allocate. Default 4 GB.</li>
     </ul>
     <p><b>Behaviour</b></p>
     <ul style="margin: 0.4rem 0; padding-left: 1.2rem;">
-      <li><span class="lit">statement_timeout</span> — kill queries running longer than n. Set per-role.</li>
-      <li><span class="lit">idle_in_transaction_session_timeout</span> — kill idle-in-tx sessions. Critical for vacuum health.</li>
+      <li><span class="lit">statement_timeout</span> — kill queries running longer than <i>n</i>. Can be set per role.</li>
+      <li><span class="lit">idle_in_transaction_session_timeout</span> — kill idle-in-tx sessions, which otherwise hold back vacuum.</li>
       <li><span class="lit">lock_timeout</span> — wait at most n for any lock.</li>
       <li><span class="lit">default_transaction_isolation</span>.</li>
       <li><span class="lit">timezone</span>, <span class="lit">DateStyle</span>, <span class="lit">lc_messages</span>.</li>
@@ -11906,7 +11830,7 @@ SELECT name, setting, unit, source, context
   </div>
   <!-- pg17:wrap -->
 <div class="pg17-host">
-<pre class="ex" data-setup="CREATE ROLE app;"><code class="language-sql">-- set sane safety nets per role:
+<pre class="ex" data-setup="CREATE ROLE app;"><code class="language-sql">-- timeouts per role:
 ALTER ROLE app  SET statement_timeout = '30s';
 ALTER ROLE app  SET idle_in_transaction_session_timeout = '60s';
 ALTER ROLE app  SET lock_timeout = '5s';
@@ -12074,12 +11998,12 @@ SELECT indexname, indexdef FROM pg_indexes
       <li><span class="lit">pg_stat_activity</span> — one row per backend; running queries, waits, transaction state, client.</li>
       <li><span class="lit">pg_stat_user_tables</span> — per-table tuple counts, vacuum/analyze times.</li>
       <li><span class="lit">pg_stat_user_indexes</span> — per-index scans, tuples read; unused indexes pop out as <span class="lit">idx_scan = 0</span>.</li>
-      <li><span class="lit">pg_stat_io</span> — per backend type / context I/O; the modern replacement for ad-hoc analysis.</li>
+      <li><span class="lit">pg_stat_io</span> — I/O counts per backend type and context.</li>
       <li><span class="lit">pg_locks</span> — every lock currently held or awaited.</li>
       <li><span class="lit">pg_stat_replication</span>, <span class="lit">pg_replication_slots</span>.</li>
     </ul>
     <p>The <b>pg_stat_statements</b> extension records per-query timing &amp;
-    counts — the single most useful tool for finding slow queries.</p>
+    counts.</p>
   </div>
   <!-- pg17:wrap -->
 <div class="pg17-host">
@@ -12349,8 +12273,7 @@ COMMIT</pre>
     string as a statement; <span class="lit">EXECUTE … INTO</span> assigns
     a single row of results into variables;
     <span class="lit">EXECUTE … USING</span> binds parameters safely with
-    <span class="lit">$1</span>, <span class="lit">$2</span>, … (the preferred
-    way to inject values: nothing needs quoting).</p>
+    <span class="lit">$1</span>, <span class="lit">$2</span>, … (values travel separately from the SQL text, so nothing needs quoting).</p>
     <p>For identifiers that can't be parameterised (table or column names),
     use <span class="lit">format()</span> with placeholders:
     <span class="lit">%I</span> quotes an identifier,
@@ -12358,11 +12281,7 @@ COMMIT</pre>
     <span class="lit">%s</span> inserts text verbatim. Or call the
     underlying <span class="lit">quote_ident</span> /
     <span class="lit">quote_nullable</span> directly (<span class="lit">quote_literal</span> returns NULL for a NULL argument).</p>
-    <p><b>Never</b> build SQL by string concatenation of user input — that's
-    SQL injection. Always go through
-    <span class="lit">USING</span> for values and
-    <span class="lit">%I</span>/<span class="lit">quote_ident</span> for
-    names.</p>
+    <p>SQL built by concatenating user input is open to SQL injection; <span class="lit">USING</span> for values and <span class="lit">%I</span>/<span class="lit">quote_ident</span> for names close it.</p>
   </div>
   <!-- pg17:wrap -->
 <div class="pg17-host">
@@ -12430,7 +12349,7 @@ BEGIN
 END $$;
 SELECT set_status('orders', 7, 'paid');
 
--- For fully static SQL, never reach for EXECUTE — just write the query:
+-- Fully static SQL needs no EXECUTE:
 CREATE FUNCTION set_order_status(o bigint, s text) RETURNS void
 LANGUAGE sql AS $$
   UPDATE orders SET status = s WHERE id = o
@@ -12588,7 +12507,7 @@ SELECT count(*) AS n,
   FROM orders \gset
 \echo there are :n orders, last placed at :last
 
--- a sane ~/.psqlrc:
+-- an example ~/.psqlrc:
 \set ON_ERROR_STOP on
 \set COMP_KEYWORD_CASE upper
 \timing on
@@ -12614,10 +12533,10 @@ $ psql --single-transaction --set ON_ERROR_STOP=on \
     <span class="lit">hostnossl</span> (TCP without TLS).</p>
     <p>Methods worth knowing:</p>
     <ul style="margin: 0.4rem 0; padding-left: 1.2rem;">
-      <li><span class="lit">scram-sha-256</span> — modern password auth, and the default way passwords are stored (<span class="lit">password_encryption</span>). Always prefer over <span class="lit">md5</span>.</li>
+      <li><span class="lit">scram-sha-256</span> — modern password auth, and the default way passwords are stored (<span class="lit">password_encryption</span>). <span class="lit">md5</span> is the older, weaker method.</li>
       <li><span class="lit">cert</span> — client TLS certificate.</li>
       <li><span class="lit">peer</span> — local socket; OS user must equal Postgres role.</li>
-      <li><span class="lit">trust</span> — no auth at all. <b>Never</b> use on a network entry.</li>
+      <li><span class="lit">trust</span> — no auth at all. On a network entry, anyone who can reach the port can connect as any role.</li>
       <li><span class="lit">reject</span> — explicit deny.</li>
     </ul>
     <p>Reload with <span class="lit">SELECT pg_reload_conf()</span>; no
@@ -12680,7 +12599,7 @@ SELECT pg_reload_conf();
     <span class="lit">require</span>,
     <span class="lit">verify-ca</span>,
     <span class="lit">verify-full</span> (validates hostname against the
-    cert — the only safe value on a public network).</p>
+    cert — the only value that confirms the server is the host asked for).</p>
     <p>Two equivalent connection-string forms — use whichever your driver
     accepts:</p>
   </div>
@@ -12725,13 +12644,12 @@ SELECT pid, ssl, version, cipher, client_addr
   <div class="text">
     <p>Each PostgreSQL connection is a forked OS process with its own work
     memory; idle connections are not free. <span class="lit">max_connections</span>
-    is a hard cap (default 100). For high-fanout web apps, run a pooler
-    in front: <b>PgBouncer</b> is the common choice.</p>
+    is a hard cap (default 100). High-fanout web apps usually put a pooler in front; PgBouncer is the common one.</p>
     <p>PgBouncer modes:</p>
     <ul style="margin: 0.4rem 0; padding-left: 1.2rem;">
       <li><b>session</b> — one server backend per client connection. Same as no pooling, but cheaper to (re)connect.</li>
-      <li><b>transaction</b> — server backend pinned only during a transaction; the most common mode. Forbids session-scoped state (temp tables, advisory locks held across statements, <span class="lit">SET</span> outside a tx, <span class="lit">LISTEN</span>, SQL-level <span class="lit">PREPARE</span>). Apps must avoid these. (Protocol-level prepared statements work if PgBouncer's <span class="lit">max_prepared_statements</span> is set.)</li>
-      <li><b>statement</b> — pin per query. Disallows multi-statement transactions; rarely useful.</li>
+      <li><b>transaction</b> — server backend pinned only during a transaction; the most common mode. Forbids session-scoped state (temp tables, advisory locks held across statements, <span class="lit">SET</span> outside a tx, <span class="lit">LISTEN</span>, SQL-level <span class="lit">PREPARE</span>). (Protocol-level prepared statements work if PgBouncer's <span class="lit">max_prepared_statements</span> is set.)</li>
+      <li><b>statement</b> — pin per query. Disallows multi-statement transactions.</li>
     </ul>
     <p>Server-side: <span class="lit">idle_in_transaction_session_timeout</span>
     and <span class="lit">statement_timeout</span> protect against runaway
@@ -12792,9 +12710,9 @@ max_client_conn   = 1000</code></pre>
 <h3>Role hygiene and least privilege</h3>
 <div class="pair">
   <div class="text">
-    <p>Standard layout for an application:</p>
+    <p>A common layout for an application:</p>
     <ul style="margin: 0.4rem 0; padding-left: 1.2rem;">
-      <li>An <b>owner</b> role that owns the schema and DDL — never used by application traffic.</li>
+      <li>An <b>owner</b> role that owns the schema and DDL, and is not used by application traffic.</li>
       <li>An <b>app</b> role that connects, with only the privileges it needs (DML on app tables, EXECUTE on functions).</li>
       <li>A <b>read-only</b> role for analysts / dashboards.</li>
       <li>Group roles to inherit from; users <span class="lit">GRANT</span>ed the group.</li>
@@ -12804,10 +12722,8 @@ max_client_conn   = 1000</code></pre>
     restored from an old installation,
     <span class="lit">REVOKE CREATE ON SCHEMA public FROM PUBLIC</span>
     if the old grant survived.
-    Review installed extensions —
-    <span class="lit">SUPERUSER</span>-only roles should never be used by
-    apps.</p>
-    <p>Audit privileges with
+    An application that connects as a <span class="lit">SUPERUSER</span> role bypasses every privilege check.</p>
+    <p>Privileges are listed in
     <span class="lit">information_schema.role_table_grants</span> and
     <span class="lit">pg_class.relacl</span>.</p>
   </div>
@@ -12900,8 +12816,7 @@ ALTER DEFAULT PRIVILEGES
 <div class="pair">
   <div class="text">
     <p><span class="lit">OFFSET <i>n</i></span> requires the database to
-    skip <i>n</i> rows by scanning past them — O(n). For deep pagination
-    this is ruinous. <b>Keyset</b> (or "seek") pagination remembers the
+    skip <i>n</i> rows by scanning past them — O(n). The cost grows with page depth. <b>Keyset</b> (or "seek") pagination remembers the
     last seen sort-key and continues from there: O(log n) with a matching
     index. The trick is using a row-tuple comparison so ties on the primary
     sort key are handled correctly.</p>
@@ -13134,8 +13049,7 @@ SELECT c.id, o.id, o.placed_at, o.total
     contain <span class="lit">NULL</span> silently returns no rows — the
     Kleene logic of <span class="lit">x NOT IN (a, NULL)</span> is
     <span class="lit">NULL</span>, never <span class="lit">true</span>.
-    Use <span class="lit">NOT EXISTS</span> instead; it's also the form the
-    planner can turn into a hash anti-join.</p>
+    <span class="lit">NOT EXISTS</span> has no such trap, and is the form the planner can turn into a hash anti-join.</p>
   </div>
   <!-- pg17:wrap -->
 <div class="pg17-host">
@@ -13231,8 +13145,7 @@ SELECT c.*
     template: a <i>base</i> term seeds the starting nodes; the
     <i>recursive</i> term joins the working set against the edge table to
     expand by one step; <span class="lit">UNION</span> deduplicates,
-    <span class="lit">UNION ALL</span> doesn't. Track depth and a path
-    array to detect cycles.</p>
+    <span class="lit">UNION ALL</span> doesn't. A depth column and a path array detect cycles.</p>
   </div>
   <!-- pg17:wrap -->
 <div class="pg17-host">
@@ -13644,11 +13557,7 @@ SELECT day, sales,
 <div class="pair">
   <div class="text">
     <p>Pattern repeated from <a class="xref" href="#on-conflict-upsert"></a> because it's easy to get subtly wrong
-    under concurrency. Use <span class="lit">ON CONFLICT</span> with the
-    full unique key; reference incoming values via
-    <span class="lit">EXCLUDED</span>; keep
-    <span class="lit">RETURNING</span> on so the caller sees the resulting
-    id even when an existing row matched.</p>
+    under concurrency. <span class="lit">ON CONFLICT</span> names the full unique key; <span class="lit">EXCLUDED</span> carries the incoming values; <span class="lit">RETURNING</span> gives the caller the resulting id even when an existing row matched.</p>
   </div>
   <!-- pg17:wrap -->
 <div class="pg17-host">
@@ -13658,7 +13567,7 @@ INSERT INTO tag(name) VALUES ('red')
     SET name = EXCLUDED.name        -- no-op update keeps row
   RETURNING id;
 
--- insert-or-fetch without a write when the row exists. Beware: if another
+-- insert-or-fetch without a write when the row exists. If another
 -- session inserts the same name concurrently, this can return no row
 -- (retry, or use the DO UPDATE form above):
 WITH ins AS (
@@ -13774,8 +13683,7 @@ SELECT count(*), count(c), sum(c), avg(c)
     folds to upper; PostgreSQL deviates. Quoted identifiers preserve case
     and let you use reserved words. The result: <span class="lit">FOO</span>
     and <span class="lit">foo</span> are the same table, but
-    <span class="lit">"Foo"</span> is different. Do not quote sometimes and
-    not others — pick one style.</p>
+    <span class="lit">"Foo"</span> is different. A name created quoted with capitals has to be quoted the same way everywhere.</p>
   </div>
   <!-- pg17:wrap -->
 <div class="pg17-host">
@@ -13823,10 +13731,7 @@ SELECT * FROM &quot;User&quot;;
 <div class="pair">
   <div class="text">
     <p><span class="lit">char(n)</span> blank-pads on input and strips
-    trailing blanks on read in some contexts but not others — a recipe for
-    inconsistent comparisons. There is no performance benefit. Use
-    <span class="lit">text</span> (or <span class="lit">varchar</span> with
-    a constraint) and forget <span class="lit">char(n)</span> exists.</p>
+    trailing blanks on read in some contexts but not others, so comparisons can be inconsistent. There is no performance benefit over <span class="lit">text</span> or <span class="lit">varchar</span>.</p>
   </div>
   <!-- pg17:wrap -->
 <div class="pg17-host">
@@ -13871,12 +13776,9 @@ SELECT octet_length(&#x27;abc&#x27;::char(5));
     information — same numeric value means different instants in different
     zones. <span class="lit">timestamptz</span> stores a UTC instant and
     converts on display per session
-    <span class="lit">TimeZone</span>. Almost always use
-    <span class="lit">timestamptz</span>; <span class="lit">timestamp</span>
-    only when you genuinely mean a local wall-clock that doesn't refer to a
-    specific moment (e.g. "store opens at 09:00 every day").</p>
+    <span class="lit">TimeZone</span>. <span class="lit">timestamp</span> fits a local wall-clock that doesn't refer to a specific moment (e.g. "store opens at 09:00 every day").</p>
     <p>The implicit cast and the input parser silently treat ambiguous
-    strings differently between the two. Be explicit.</p>
+    strings differently between the two.</p>
   </div>
   <!-- pg17:wrap -->
 <div class="pg17-host">
@@ -13940,8 +13842,7 @@ SELECT &#x27;2026-05-01 12:00+02&#x27;::timestamptz;
     inserters would serialise on them. A rolled-back
     <span class="lit">INSERT</span> still consumes its
     <span class="lit">nextval</span>. Gaps in
-    <span class="lit">id</span> columns are normal; never assume contiguous
-    keys.</p>
+    <span class="lit">id</span>  columns are normal; keys are not contiguous.</p>
   </div>
   <!-- pg17:wrap -->
 <div class="pg17-host">
@@ -14112,11 +14013,9 @@ COMMIT</pre>
     index (BRIN excepted) — even an index no query uses. An expression index over
     <span class="lit">lower(email)</span> means every
     <span class="lit">UPDATE … SET email = …</span> goes off-page and
-    touches every other index too. Audit indexes regularly: drop unused
-    ones (<span class="lit">pg_stat_user_indexes.idx_scan = 0</span>, excluding indexes that back primary-key or unique constraints).</p>
+    touches every other index too. Unused indexes show up as <span class="lit">pg_stat_user_indexes.idx_scan = 0</span> (excluding indexes that back primary-key or unique constraints).</p>
     <p>Symptom: an update-heavy table that refuses to stop bloating despite
-    aggressive vacuum. Look for an index over a frequently changing
-    column.</p>
+    aggressive vacuum. The usual cause is an index over a frequently changing column.</p>
   </div>
   <!-- pg17:wrap -->
 <div class="pg17-host">
@@ -14206,9 +14105,7 @@ SELECT s.indexrelname,
     WAL accumulates indefinitely in
     <span class="lit">pg_wal/</span>. A slot you forgot about will fill the
     disk and crash the cluster.</p>
-    <p>Always monitor
-    <span class="lit">pg_replication_slots</span>; drop dead slots promptly;
-    set <span class="lit">max_slot_wal_keep_size</span> to cap retention.</p>
+    <p><span class="lit">pg_replication_slots</span> lists every slot; <span class="lit">pg_drop_replication_slot()</span> removes a dead one; <span class="lit">max_slot_wal_keep_size</span> caps retention.</p>
   </div>
   <!-- pg17:wrap -->
 <div class="pg17-host">
@@ -14311,15 +14208,7 @@ SELECT pg_size_pretty(pg_relation_size(&#x27;orders&#x27;));
     names — most dangerously inside
     <span class="lit">SECURITY DEFINER</span> functions, which run as the
     owner.</p>
-    <p>Mitigations: always set an explicit
-    <span class="lit">search_path</span> on
-    <span class="lit">SECURITY DEFINER</span> functions, ending with
-    <span class="lit">pg_temp</span> (otherwise the temporary schema is
-    searched first, and anyone can create temporary tables); never include
-    <span class="lit">public</span> there if the function elevates
-    privileges; revoke
-    <span class="lit">CREATE ON SCHEMA public</span> from
-    <span class="lit">PUBLIC</span> (the default for new databases).</p>
+    <p>Mitigations: an explicit <span class="lit">search_path</span> on <span class="lit">SECURITY DEFINER</span> functions, ending with <span class="lit">pg_temp</span> (otherwise the temporary schema is searched first, and anyone can create temporary tables) and without <span class="lit">public</span>; and no <span class="lit">CREATE ON SCHEMA public</span> for <span class="lit">PUBLIC</span> (the default for new databases).</p>
   </div>
   <!-- pg17:wrap -->
 <div class="pg17-host">
@@ -14414,8 +14303,7 @@ REVOKE</pre>
   <p class="footnote" id="fn-icu"><sup>4</sup><b>ICU</b> = International
   Components for Unicode, an IBM-originated Unicode library that
   Postgres links against to provide locale-aware collation,
-  normalization, and case mapping. Often preferred over the platform's <span class="lit">libc</span>
-  collation provider: (a) ICU supports <i>non-deterministic</i>
+  normalization, and case mapping. It differs from the platform's <span class="lit">libc</span> collation provider in two ways: (a) ICU supports <i>non-deterministic</i>
   collations, the built-in way to get case- or accent-insensitive
   equality; (b) it behaves the same on every OS, for a given ICU version.
   Either library can change its sort order when the operating system
