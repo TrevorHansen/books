@@ -1880,24 +1880,7 @@ SELECT unnest(ARRAY[&#x27;a&#x27;,&#x27;b&#x27;]);
     <span class="lit">jsonb</span> is faster to query, supports indexing, and
     canonicalises duplicate keys (last-wins) and whitespace. <b>Prefer
     jsonb.</b></p>
-    <p>Operators:</p>
-    <ul style="margin: 0.4rem 0; padding-left: 1.2rem;">
-      <li><span class="lit">-&gt;</span>  — field as json</li>
-      <li><span class="lit">-&gt;&gt;</span> — field as text</li>
-      <li><span class="lit">#&gt;</span>  — path as json</li>
-      <li><span class="lit">#&gt;&gt;</span> — path as text</li>
-      <li><span class="lit">@&gt;</span>  — containment (left contains right)</li>
-      <li><span class="lit">&lt;@</span>  — contained by (right contains left)</li>
-      <li><span class="lit">?</span>  — key (or array element) exists</li>
-      <li><span class="lit">?|</span> — any of these keys exist</li>
-      <li><span class="lit">?&amp;</span> — all of these keys exist</li>
-      <li><span class="lit">@?</span> — jsonpath has at least one match</li>
-      <li><span class="lit">@@</span> — jsonpath predicate is true</li>
-      <li><span class="lit">||</span> — concatenate / merge</li>
-      <li><span class="lit">-</span>  — remove key (text) or array element (int)</li>
-      <li><span class="lit">#-</span> — remove at path</li>
-    </ul>
-    <p><b>Path queries.</b> The operators above are good for shallow access
+    <p><b>Path queries.</b> The operators in the example are good for shallow access
     and containment; for navigating into nested structure with predicates,
     use the <b>SQL/JSON path</b> language (called <i>jsonpath</i>). Path
     syntax: <span class="lit">$</span> is the document root,
